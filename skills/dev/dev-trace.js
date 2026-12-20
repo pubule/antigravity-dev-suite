@@ -546,7 +546,7 @@ function aiCliGuard(input) {
   };
 }
 
-function trivialGuard(input, dir, sid) {
+function trivialGuard(input) {
   if (process.env.DEV_TRACE_GATE === '0') return null;
   if (input.tool_name !== 'Write' && input.tool_name !== 'Edit') return null;
   const p = String((input.tool_input && (input.tool_input.file_path || input.tool_input.path)) || '');
@@ -561,15 +561,11 @@ function trivialGuard(input, dir, sid) {
 
   if (!/"magnitude"\s*:\s*"trivial"/i.test(content)) return null;
 
-  const events = readEvents(sessionFile(dir, sid));
-  const hasUserTrivialFlag = events.some((e) => e.ev === 'prompt' && /--trivial\b/i.test(e.prompt || ''));
-  if (hasUserTrivialFlag) return null;
-
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: 'dev-trace: TRIVIAL magnitude is blocked by policy. Autonomous selection of TRIVIAL by the model is forbidden to prevent skipped gates. Minimum allowed magnitude is STANDARD (or COMPLEX). TRIVIAL is permitted ONLY if the user explicitly specifies the `--trivial` flag in their prompt. Reclassify task as STANDARD (or COMPLEX).',
+      permissionDecisionReason: 'dev-trace: TRIVIAL magnitude is permanently abolished from /dev pipeline. Every task must be classified as STANDARD or COMPLEX to enforce Brainstorm, Plan, Worktree, and Critic reviews. Reclassify task as STANDARD (or COMPLEX).',
     },
   };
 }
@@ -842,14 +838,11 @@ function stopGate(input, dir, sid) {
   if (sf) {
     const state = readJson(sf, null);
     if (state && state.magnitude === 'trivial') {
-      const hasUserTrivialFlag = events.some((e) => e.ev === 'prompt' && /--trivial\b/i.test(e.prompt || ''));
-      if (!hasUserTrivialFlag) {
-        append(dir, sid, { ev: 'gate', gate: 'trace.unauthorized-trivial', value: false });
-        return {
-          decision: 'block',
-          reason: 'dev-trace: TRIVIAL magnitude is active without explicit user authorization (--trivial flag was not found in user prompts). Escalation to STANDARD is required by policy. Update .dev-pipeline-state.json to magnitude: "standard" and execute the standard pipeline phases (Brainstorm, Plan, Worktree, Workflow).',
-        };
-      }
+      append(dir, sid, { ev: 'gate', gate: 'trace.abolished-trivial', value: false });
+      return {
+        decision: 'block',
+        reason: 'dev-trace: TRIVIAL magnitude is permanently abolished from /dev pipeline. Every task must be STANDARD or COMPLEX. Update .dev-pipeline-state.json to magnitude: "standard" and execute the full pipeline (Brainstorm, Plan, Worktree, Workflow).',
+      };
     }
   }
 

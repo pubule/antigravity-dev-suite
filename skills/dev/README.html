@@ -133,26 +133,10 @@
 
 <h2>Magnitude Triage</h2>
 
-<p>Phase 0 classifies every task into one of three levels. This is the <strong>single source of truth</strong> &mdash; all phase skip/run decisions derive from it.</p>
+<p>Phase 0 classifies every task into two levels. TRIVIAL magnitude has been <strong>permanently abolished</strong> to ensure zero model bypass and enforce rigorous verification across every task.</p>
 
 <div class="card">
-  <h3><span class="badge badge-trivial">TRIVIAL</span> Explicit user '--trivial' flag only (typos, docs-only, mechanical single-line tweaks)</h3>
-  <div class="flow">
-    <span class="flow-item flow-always">Triage</span>
-    <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-always">Implement</span>
-    <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-always">Test Oracle</span>
-    <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-always">Docs</span>
-    <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-always">Finish</span>
-  </div>
-  <p style="font-size:0.85rem; color:var(--muted)">User-activated only via <code>--trivial</code>. Autonomous selection by model is blocked by <code>trivialGuard</code>. Fast test oracle &rarr; commit. ~2K tokens.</p>
-</div>
-
-<div class="card">
-  <h3><span class="badge badge-standard">STANDARD</span> Feature, multi-file, bug fix, API change</h3>
+  <h3><span class="badge badge-standard">STANDARD</span> Feature, bug fix, script, refactor, API or doc change (Default Baseline)</h3>
   <div class="flow">
     <span class="flow-item flow-interactive">Triage</span>
     <span class="flow-arrow">&rarr;</span>
@@ -199,18 +183,11 @@
   <p style="font-size:0.85rem; color:var(--muted)">Single Challenger review. Worktree isolated. Conditional audits + Task Critic. 3 architectural quiz questions. ~70K&ndash;90K tokens.</p>
 </div>
 
-<p><strong>Dynamic re-evaluation:</strong> Triage is not final. Magnitude is re-evaluated at 2 checkpoints (after codebase analysis, after first implementation). Upward reclassification by default; downward with user confirmation only. Dirty-tree handling via <code>git stash</code> on escalation.</p>
+<p><strong>Dynamic re-evaluation:</strong> Triage is not final. Magnitude is re-evaluated at 2 checkpoints (after codebase analysis, after first implementation). Upward reclassification (standard &rarr; complex) by default; downward with user confirmation only. Dirty-tree handling via <code>git stash</code> on escalation.</p>
 
 <div class="card" style="border-left: 3px solid var(--accent); background: rgba(59,130,246,0.05); margin-top: 1rem;">
-  <h4 style="margin-top:0;">Hard TRIVIAL Disqualifiers &amp; Fast/Flash Models</h4>
-  <p style="font-size:0.85rem;">A task <strong>CANNOT</strong> be classified as TRIVIAL and MUST be escalated to STANDARD/COMPLEX if it:</p>
-  <ul style="font-size:0.85rem;">
-    <li>Creates a new tool, script, app, CLI, service, or module (<code>IS_GREENFIELD</code>).</li>
-    <li>Touches credentials, secrets, tokens, or passwords (<code>HAS_CREDENTIALS</code>).</li>
-    <li>Modifies configurable parameters, endpoints, or prompts (<code>HAS_CONFIG</code>).</li>
-    <li>Modifies logic across multiple files or creates new entrypoints.</li>
-    <li>Operates on fast/flash models (<code>gemini-3.8-flash*</code>, <code>haiku</code>) and modifies code logic (fast models require STANDARD/COMPLEX to enforce independent subagent reviews and deterministic test oracles).</li>
-  </ul>
+  <h4 style="margin-top:0;">Zero Bypass: TRIVIAL Permanently Abolished</h4>
+  <p style="font-size:0.85rem;">To eliminate shortcuts, rationalized gate-skipping, and confirmation bias (especially prominent on fast/flash models), TRIVIAL magnitude has been completely removed from <code>/dev</code>. Attempts by models to select or write TRIVIAL magnitude to state are blocked by <code>trivialGuard</code> in the PreToolUse and Stop hooks.</p>
 </div>
 
 <!-- ─── PHASE BREAKDOWN ────────────────────────────────── -->
@@ -218,14 +195,14 @@
 <h2>Phase-by-Phase Breakdown</h2>
 
 <details>
-  <summary>Phase 0: Triage + Cost Estimate <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 0: Triage + Cost Estimate <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Step 0a &mdash; Resume check (always first).</strong> Resolve the project root, look for <code>HANDOFF.md</code> and <code>.dev-pipeline-state.json</code>, and read the handoff in full before anything else. Reconciles what was found against the user's current request: resume / treat as prior context / archive and start fresh. See <a href="#handoff">Handoff File</a>.</p>
     <p><strong>Exit invariant:</strong> <code>HANDOFF.md</code> exists at the project root before Phase 0 ends &mdash; on every path. A state file with no handoff (pipeline started by an older version of the skill, or handoff deleted) is <em>backfilled</em> from the state file plus git, not skipped and not handed back to the user to reconstruct.</p>
     <p><strong>Step 0b &mdash; Fresh pipeline:</strong></p>
     <ol>
       <li>Get task description (from <code>/dev &lt;args&gt;</code> or ask user)</li>
-      <li>Classify magnitude: TRIVIAL / STANDARD / COMPLEX</li>
+      <li>Classify magnitude: STANDARD (default baseline) or COMPLEX</li>
       <li>Show classification + active phases + advisory cost estimate</li>
       <li>Ask user: proceed / override / abort</li>
       <li>Create task list, write initial <code>.dev-pipeline-state.json</code></li>
@@ -289,7 +266,7 @@
 </details>
 
 <details>
-  <summary>Phase 8.5: Deterministic Oracle Gate <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 8.5: Deterministic Oracle Gate <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Gate G8.5:</strong> Rigid programmatic check without LLM subjectivity:</p>
     <ul>
@@ -321,31 +298,28 @@
 </details>
 
 <details>
-  <summary>Phase 10: Documentation Check <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 10: Documentation Check <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p>Scans changed files. Checks: README, CLAUDE.md, API docs, inline docs, design doc (marks IMPLEMENTED), changelog. Updates stale docs.</p>
   </div>
 </details>
 
 <details>
-  <summary>Phase 10.5: Knowledge Quiz <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 10.5: Knowledge Quiz <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p>Quiz interattivo in italiano sull'implementazione appena completata. Scopo: il developer mantiene il polso sul codice scritto da Claude.</p>
+    <p>Quiz interattivo in italiano sull'implementazione appena completata per complessità COMPLEX. Scopo: il developer mantiene il polso sul codice scritto da Claude.</p>
     <ul>
-      <li><strong>TRIVIAL:</strong> 5 domande</li>
-      <li><strong>STANDARD:</strong> 10 domande</li>
-      <li><strong>COMPLEX:</strong> 10 + 2 bonus architetturali</li>
+      <li><strong>COMPLEX:</strong> 3 domande concise su decisioni architetturali, edge case e diff.</li>
     </ul>
-    <p>Mix: ~40% su cosa &egrave; cambiato, ~30% su come funziona, ~30% su perch&eacute; (decisioni di design). Valutazione per risposta: ✅ corretta, ⚠️ parziale, ❌ errata con riferimento a file:linea.</p>
+    <p>Mix: su cosa &egrave; cambiato, su come funziona, su perch&eacute; (decisioni di design). Valutazione per risposta: ✅ corretta, ⚠️ parziale, ❌ errata con riferimento a file:linea.</p>
     <p><strong>Non bloccante</strong> &mdash; risultato puramente informativo, non impedisce Phase 11.</p>
   </div>
 </details>
 
 <details>
-  <summary>Phase 11: Finish <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 11: Finish <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p><strong>STANDARD/COMPLEX:</strong> <code>superpowers:finishing-a-development-branch</code> &mdash; merge, PR, or cleanup.</p>
-    <p><strong>TRIVIAL:</strong> Simple finish &mdash; commit, leave unstaged, or discard.</p>
+    <p><code>superpowers:finishing-a-development-branch</code> &mdash; merge, PR, or cleanup on feature branch.</p>
   </div>
 </details>
 

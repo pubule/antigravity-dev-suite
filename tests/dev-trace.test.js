@@ -145,29 +145,27 @@ test('Stop blocks when code files were modified in Phase 5+ without running veri
   assert.strictEqual(hook(sb, 'Stop', { stop_hook_active: false }), null, 'stop passes after verification');
 });
 
-test('TRIVIAL magnitude is blocked unless --trivial was in the user prompt', () => {
+test('TRIVIAL magnitude is permanently abolished and blocked by PreToolUse and Stop', () => {
   const sb = sandbox();
   const sf = path.join(sb.repo, '.dev-pipeline-state.json');
 
-  // Case 1: Prompt without --trivial
+  // PreToolUse block
   hook(sb, 'UserPromptSubmit', { prompt: 'fix typo in README' });
   const deny = hook(sb, 'PreToolUse', {
     tool_name: 'Write',
     tool_use_id: 'w_triv',
     tool_input: { file_path: sf, content: JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }) },
   });
-  assert.ok(deny, 'expected PreToolUse denial for autonomous trivial selection');
+  assert.ok(deny, 'expected PreToolUse denial for trivial magnitude');
   assert.strictEqual(deny.hookSpecificOutput.permissionDecision, 'deny');
-  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /TRIVIAL magnitude is blocked/);
+  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /permanently abolished/);
 
-  // Case 2: Prompt with --trivial
-  hook(sb, 'UserPromptSubmit', { prompt: '/dev --trivial fix typo in README' });
-  const allow = hook(sb, 'PreToolUse', {
-    tool_name: 'Write',
-    tool_use_id: 'w_triv2',
-    tool_input: { file_path: sf, content: JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }) },
-  });
-  assert.strictEqual(allow, null, 'PreToolUse allows trivial when --trivial flag is present');
+  // Stop gate block
+  fs.writeFileSync(sf, JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }));
+  const stopBlock = hook(sb, 'Stop', { stop_hook_active: false });
+  assert.ok(stopBlock, 'expected Stop block for trivial magnitude');
+  assert.strictEqual(stopBlock.decision, 'block');
+  assert.match(stopBlock.reason, /permanently abolished/);
 });
 
 test('no block outside an active /dev pipeline, nor for non-verification commands', () => {

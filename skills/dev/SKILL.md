@@ -1,6 +1,6 @@
 ---
 name: dev
-description: "Magnitude-aware SDLC pipeline. Classifies tasks as trivial/standard/complex, runs proportional ceremony. Graduated remediation, state persistence, rollback, production tracing of every run (tool calls, reasoning, latency, failures). On every invocation it first looks for HANDOFF.md / .dev-pipeline-state.json in the project root to resume interrupted work after a /clear or new session. Invoke: /dev or /dev <description>."
+description: "Magnitude-aware SDLC pipeline. Classifies tasks as standard/complex, runs rigorous ceremony (Brainstorm, Plan, Worktree, Workflow with Critic, Deterministic Oracle Gates). Graduated remediation, state persistence, rollback, production tracing of every run (tool calls, reasoning, latency, failures). On every invocation it first looks for HANDOFF.md / .dev-pipeline-state.json in the project root to resume interrupted work after a /clear or new session. Invoke: /dev or /dev <description>."
 ---
 
 # /dev — Magnitude-Aware SDLC Pipeline
@@ -20,22 +20,22 @@ Orchestrate development from idea to ship-ready code. Magnitude determines cerem
 
 Single source of truth. Derive all skip/run decisions from this table.
 
-| Phase | Skill | TRIVIAL | STANDARD | COMPLEX |
-|-------|-------|---------|----------|---------|
-| 0. Triage | — | run | run | run |
-| 1. Brainstorm | `superpowers:brainstorming` | skip | run | run |
-| 2. Design Review | Single Challenger Agent | skip | skip | run |
-| 3. Plan | `superpowers:writing-plans` | skip | run | run |
-| 4. Worktree | `superpowers:using-git-worktrees` | skip | run | run |
-| 5-8. Implement+Verify+Review+Critic | `Workflow(implement-and-review.js)` — Anthropic Evaluator-Optimizer loop | run (direct, test oracle) | run (workflow) | run (workflow) |
-| 8.5. Deterministic Oracle Gate | Hard Test Suite + Linter/Typecheck Oracle + Resilience if GREENFIELD + Profile Config if HAS_CONFIG + Secret Isolation if HAS_CREDENTIALS | run | run | run |
-| 8.6. UI Quality Gate | `detect` CLI (if HAS_FRONTEND) | skip | run (if HAS_FRONTEND) | run (if HAS_FRONTEND) |
-| 9. Ship Gate | Automated (verified by Phase 8.5 + Critic) | skip | skip | skip |
-| 10. Docs | — | run | run | run |
-| 10.5. Knowledge Quiz | — | skip | skip | run (3 questions) |
-| 11. Finish | `superpowers:finishing-a-development-branch` (or simple commit for trivial) | run | run | run |
+| Phase | Skill | STANDARD | COMPLEX |
+|-------|-------|----------|---------|
+| 0. Triage | — | run | run |
+| 1. Brainstorm | `superpowers:brainstorming` | run | run |
+| 2. Design Review | Single Challenger Agent | skip | run |
+| 3. Plan | `superpowers:writing-plans` | run | run |
+| 4. Worktree | `superpowers:using-git-worktrees` | run | run |
+| 5-8. Implement+Verify+Review+Critic | `Workflow(implement-and-review.js)` — Anthropic Evaluator-Optimizer loop | run (workflow) | run (workflow) |
+| 8.5. Deterministic Oracle Gate | Hard Test Suite + Linter/Typecheck Oracle + Resilience if GREENFIELD + Profile Config if HAS_CONFIG + Secret Isolation if HAS_CREDENTIALS | run | run |
+| 8.6. UI Quality Gate | `detect` CLI (if HAS_FRONTEND) | run (if HAS_FRONTEND) | run (if HAS_FRONTEND) |
+| 9. Ship Gate | Automated (verified by Phase 8.5 + Critic) | skip | skip |
+| 10. Docs | — | run | run |
+| 10.5. Knowledge Quiz | — | skip | run (3 questions) |
+| 11. Finish | `superpowers:finishing-a-development-branch` | run | run |
 
-**TDD skip criteria (trivial):** config-only, docs-only, dependency bumps, style-only with no logic.
+**Zero Bypass Policy:** TRIVIAL magnitude has been permanently abolished. Every task runs Brainstorm, Plan, Worktree, and the Workflow Evaluator-Optimizer loop.
 
 **PHASE GATE ENFORCEMENT (MANDATORY):**
 
@@ -45,7 +45,7 @@ Do NOT proceed to the next phase until the current phase is complete. Before ent
 |------|-----------|---------------|
 | GT | ALL: production tracing is recording this session (`dev-trace.js doctor` → OK), or the user explicitly accepted running untraced | Phase 1 (Brainstorm) |
 | G1 | COMPLEX: Challenger review invoked AND verdict is GO | Phase 3 (Plan) |
-| GA | IS_AGENTIC: the user answered the AI Observability Proposal (`state.agentObservability.decision` set, `answeredBy: "user"`) | Phase 3 (Plan) — and, on the TRIVIAL path, any implementation step |
+| GA | IS_AGENTIC: the user answered the AI Observability Proposal (`state.agentObservability.decision` set, `answeredBy: "user"`) | Phase 3 (Plan) |
 | G2 | STANDARD+: Plan exists in `docs/superpowers/plans/` AND user-confirmed Acceptance Criteria (Given/When/Then) present | Phase 4 (Worktree) |
 | G8.5 | ALL: Deterministic Oracle Gate passed (tests 0 failures, compiler/lint exit 0) | Phase 8.6 / Phase 10 |
 | G8.5b | IS_GREENFIELD: Resilience & Observability checklist passed (no CRITICAL gaps in error handling / logging) | Phase 8.6 / Phase 10 |
@@ -166,7 +166,7 @@ When IS_GREENFIELD:
 - **Agent constructs:** a tool-calling / agent loop, sub-agent orchestration, retrieval for a model, or tool / MCP server definitions for a model.
 
 Grep the diff for SDK imports and for these CLI names in `spawn`/`exec`/`subprocess`/shell lines. When in doubt, set it. The Stop hook also scans the diff (and untracked files) on every turn: if it finds SDK imports or headless AI CLI calls (`claude -p`, `gemini -p`, `agy -p`, `codex exec`, ...) while `agentObservability.decision` is unset, it blocks and tells you to ask — so IS_AGENTIC detected mid-implementation still reaches the user. When IS_AGENTIC:
-- **ASK THE USER the AI Observability Proposal** (§AI Observability Proposal) before planning — or before implementing on the TRIVIAL path. Gate GA. Never decide it for them.
+- **ASK THE USER the AI Observability Proposal** (§AI Observability Proposal) before planning. Gate GA. Never decide it for them.
 - Phase 1 design doc MUST contain an **Agent Tracing** section (§Agent Tracing Design) covering what the user chose.
 - Phase 3 plan MUST contain a **Tracing** task group (tracer setup first, then spans per LLM call / tool call / step, then failure-path tests that assert the error span exists).
 - Phase 8.5 runs the **Agent Tracing checklist** as blocking sub-gate G8.5c.
@@ -293,28 +293,20 @@ Compare the recorded task against the user's current request. "Same task" includ
 ### Step 0b: Fresh pipeline
 
 1. Get task description (from args or ask user).
-2. Classify magnitude: **TRIVIAL** (explicit user `--trivial` flag only) | **STANDARD** (feature/multi-file/bug/API) | **COMPLEX** (architecture/new module/cross-cutting/security-sensitive).
-   - **MANDATORY POLICY: TRIVIAL requires explicit user `--trivial` flag**: Autonomous selection or downgrade to TRIVIAL by the model is blocked by `trivialGuard` in the PreToolUse hook. Default magnitude baseline is **STANDARD**. TRIVIAL is permitted ONLY if the user explicitly specified the `--trivial` flag in their prompt.
-   - **Hard TRIVIAL Disqualifiers (MANDATORY FOR ALL MODELS):** Even with `--trivial`, a task CANNOT be classified as TRIVIAL if it:
-     - creates a new tool, script, app, CLI, service, or module (triggers IS_GREENFIELD)
-     - touches or introduces authentication, credentials, tokens, or passwords (triggers HAS_CREDENTIALS)
-     - defines or modifies configurable parameters, model calls, or endpoints (triggers HAS_CONFIG)
-     - modifies logic across multiple files or creates new entrypoints
-     - operates on fast/flash models (`gemini-3.8-flash*`, `haiku`) and modifies code logic or functions (flash models require STANDARD/COMPLEX to enforce independent subagent reviews and deterministic test oracles).
-     If ANY disqualifier holds, magnitude MUST be escalated to **STANDARD** or **COMPLEX**.
+2. Classify magnitude: **STANDARD** (feature/multi-file/bug/API/script/any code change) | **COMPLEX** (architecture/new module/cross-cutting/security-sensitive).
+   - **POLICY: TRIVIAL is permanently abolished**: Every task runs the full pipeline with Brainstorming, Plan with Acceptance Criteria, isolated Worktree, Evaluator-Optimizer loop, and Gate 8.5.
 2b. **Set `IS_GREENFIELD`** (see §IS_GREENFIELD trigger). Announce it: "🧯 Greenfield detected — error handling & logging will be designed in Phase 1 and verified at gate G8.5b." Store in state as `isGreenfield`.
-   - **IS_GREENFIELD + TRIVIAL is a contradiction.** A new tool/app/module is never trivial. Escalate to STANDARD (upward reclassification is the default) and say why. If the user insists on TRIVIAL, keep the flag: the trivial path still owes the proportional Error & Logging proposal (§Resilience & Observability Design, minimal subset) inline before implementing, and G8.5b still applies.
-2c. **Set `IS_AGENTIC`** (see §IS_AGENTIC trigger). Announce it: "🔭 Agentic code detected — this tool will call an AI. I'll ask you how much of its reasoning, metrics and tracing you want to be able to inspect." Store in state as `isAgentic`. IS_AGENTIC implies IS_GREENFIELD for the touched surface. If magnitude is TRIVIAL, ask the AI Observability Proposal right here, before step 3.
+2c. **Set `IS_AGENTIC`** (see §IS_AGENTIC trigger). Announce it: "🔭 Agentic code detected — this tool will call an AI. I'll ask you how much of its reasoning, metrics and tracing you want to be able to inspect." Store in state as `isAgentic`. IS_AGENTIC implies IS_GREENFIELD for the touched surface.
 2d. **Set `HAS_CONFIG`** (see §HAS_CONFIG trigger). Announce it: "⚙️ Configurable surface detected — prompts, endpoints, and parameters will be exposed via profile-oriented configuration (gate G8.5d)." Store in state as `hasConfig`.
 2e. **Set `HAS_CREDENTIALS`** (see §HAS_CREDENTIALS trigger). Announce it: "🔐 Credential surface detected — secrets must be stored in a dedicated, gitignored credentials file (gate G8.5e)." Store in state as `hasCredentials`.
-3. Show classification + active phases + advisory cost estimate (~2K trivial / ~25K–35K standard / ~70K–90K complex). Token estimates are advisory only — Claude Code has no runtime token counter.
+3. Show classification + active phases + advisory cost estimate (~25K–35K standard / ~70K–90K complex). Token estimates are advisory only — Claude Code has no runtime token counter.
 4. Ask user: proceed / override magnitude / abort.
 5. Create TaskCreate entries for active phases.
 6. **MANDATORY: Write `.dev-pipeline-state.json` NOW.** This is NOT optional. Pipeline has NOT started until this file exists. Format:
 ```json
 {
   "task": "<task description>",
-  "magnitude": "<trivial|standard|complex>",
+  "magnitude": "<standard|complex>",
   "currentPhase": 0,
   "completedPhases": [0],
   "rollbackSHA": "<current HEAD SHA>",
@@ -339,7 +331,7 @@ Compare the recorded task against the user's current request. "Same task" includ
 8. Announce: "▶ Phase 0: Triage complete. State + HANDOFF.md written to `<project-root>`. Starting /dev pipeline ([MAGNITUDE]) for: [description]"
 
 **Dynamic re-evaluation** at 2 checkpoints (after codebase analysis, after first implementation attempt):
-- Upward reclassification by default (trivial→standard→complex). Downward with explicit user confirmation only.
+- Upward reclassification by default (standard→complex). Downward with explicit user confirmation only.
 - On escalation: announce reclassification + added phases. If worktree needed and dirty tree exists, `git stash` before worktree setup, `git stash pop` after.
 - Update `.dev-pipeline-state.json`.
 
@@ -530,17 +522,6 @@ Adversarially challenge the design for implementation-readiness (soundness, comp
 
 ## Phases 5-8: Implement → Verify → Review → Audit
 
-### TRIVIAL path (no workflow)
-
-1. Capture rollback SHA → store in `.dev-pipeline-state.json`.
-2. Implement the change directly (no plan, no subagents). If the change makes the code call an AI (SDK or headless CLI), stop first and ask the AI Observability Proposal (gate GA) — the Stop hook blocks until the answer is recorded. If HAS_CONFIG, ensure prompts, endpoints, and parameters are exposed via profile configuration rather than hardcoded. If HAS_CREDENTIALS, isolate all secrets into a dedicated credentials file and verify it is gitignored.
-3. Run verification: full test suite or build fallback. On failure: **diagnose from evidence** — read the verbatim error (`dev-trace.js failures` shows it with the reasoning that led to the call), state the root cause, fix, then re-run the SAME command until green. The Stop hook blocks once if a failed verification command was never re-run green.
-4. Security audit (conditional): if changed files match HAS_FRONTEND or HAS_API, run Cloudflare SAST audit via `Skill(security-audit)` on changed files. Fix HIGH+ findings before proceeding.
-**Exit:** Change implemented, tests/build passing, security checked (if applicable).
-**Completion:** Update `.dev-pipeline-state.json`: add `5`, `6`, `7`, `8` to `completedPhases`. Announce: "✅ Phases 5-8: Implement+Verify+Review+Audit complete (trivial path). Next: Phase 8.5."
-
-### STANDARD / COMPLEX path (parallel workflow)
-
 Phases 5-8 execute as a **single Workflow** with parallel agents, deterministic loops, and adversarial verification.
 
 1. Capture rollback SHA → store in `.dev-pipeline-state.json`.
@@ -557,7 +538,7 @@ Workflow({
   args: {
     planPath: "<path to plan from Phase 3>",
     userPrompt: state.task,
-    magnitude: "<trivial|standard|complex>",
+    magnitude: "<standard|complex>",
     tddRequired: true,
     hasConfig: state.hasConfig || false,
     hasCredentials: state.hasCredentials || false,
@@ -721,13 +702,11 @@ Update `.dev-pipeline-state.json` with:
 
 ## Phase 8.6: UI Quality Gate (standard+ with HAS_FRONTEND)
 
-**GATE G8.6 — MANDATORY for STANDARD and COMPLEX when HAS_FRONTEND. Do NOT skip.**
+**GATE G8.6 — MANDATORY when HAS_FRONTEND. Do NOT skip.**
 
 After coding standards pass (Phase 8.5), run UI-specific quality checks on changed frontend files. Catches design anti-patterns, accessibility gaps, and UX issues that coding standard skills cannot detect.
 
 **Skip condition:** If no frontend files changed (`git diff --name-only origin/main` produces zero matches for `.html/.css/.scss/.tsx/.jsx/.vue/.component.ts`), skip entirely. Log: "Phase 8.6 skipped: no frontend files changed."
-
-**TRIVIAL magnitude:** Run Step 1 (detect CLI) only. Skip Steps 2-3 (remediation, gate). detect is deterministic and free — trivial UI changes (color swap, label change) can break accessibility, and detect catches these.
 
 ### Step 1: Deterministic anti-pattern scan (always first)
 
@@ -789,7 +768,7 @@ Scan changed files. Check: README, CLAUDE.md, API docs, inline docs (JSDoc/TSDoc
 ## Phase 10.5: Knowledge Quiz (complex only)
 
 Interactive quiz on the newly completed implementation.
-- **TRIVIAL & STANDARD:** Skipped (zero ceremony overhead).
+- **STANDARD:** Skipped (zero ceremony overhead).
 - **COMPLEX:** 3 concise architectural questions (what changed, design decisions, edge cases handled). Purely informative, non-blocking.
 
 ### Format
@@ -807,8 +786,7 @@ Final report: X/N correct, Y partial, Z incorrect. No gate — quiz does not blo
 
 ## Phase 11: Finish (always)
 
-**STANDARD/COMPLEX:** `Skill(superpowers:finishing-a-development-branch)`.
-**TRIVIAL (no worktree):** Show `git diff --stat`, ask user: A) Commit, B) Leave unstaged, C) Discard.
+`Skill(superpowers:finishing-a-development-branch)`.
 
 **Completion announcement:** Feature, magnitude, remediation iterations (or N/A), audits run, docs updated, result, and the trace line: `Trace: <session> — <N> tool calls, <F> failures (<U> unresolved), wall <time>` (from `dev-trace.js summary`). Point the user at `dev-trace.js export <session>` if they want to load it into an OpenTelemetry viewer.
 **Completion:** Update `.dev-pipeline-state.json`: add `11` to `completedPhases`. Delete `.dev-pipeline-state.json` (pipeline complete). Final `HANDOFF.md` refresh with `Status: DONE`, then **keep it** — do NOT delete. It is the record of what was built, what was waived, and what was deliberately not done. Announce: "✅ Phase 11: Finish complete. /dev pipeline DONE. Handoff at `<project-root>/HANDOFF.md`."
@@ -889,7 +867,7 @@ Rewrite the whole file (it's short — no diffing) at:
 Status: IN PROGRESS | PAUSED | DONE
 Updated: <ISO timestamp>
 Session: <$CLAUDE_CODE_SESSION_ID> (pid <$CLAUDE_PID>)
-Magnitude: <trivial|standard|complex>
+Magnitude: <standard|complex>
 Project root: <absolute path>
 Branch / worktree: <branch> @ <worktreePath or "none">
 Rollback SHA: <sha>
