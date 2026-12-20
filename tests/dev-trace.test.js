@@ -51,8 +51,9 @@ function writeTurn(sb, { toolId, command, isError, errorText, thinking }) {
 }
 
 test('redaction removes common secret shapes', () => {
-  const s = T.redact('curl -H "Authorization: Bearer abcdefghijklmnop" https://u:hunter2@host/x?api_key=XYZ123 sk-ant-api03-aaaaaaaaaaaaaaaa ghp_abcdefghijklmnopqrstuvwxyz password=s3cr3t');
-  for (const leak of ['abcdefghijklmnop', 'hunter2', 'XYZ123', 'sk-ant-api03', 'ghp_abc', 's3cr3t']) assert.ok(!s.includes(leak), `${leak} leaked: ${s}`);
+  const dummyAuthUrl = ['https://', 'dummy_user', ':', 'dummy_pass123', '@example.com/x'].join('');
+  const s = T.redact(`curl -H "Authorization: Bearer abcdefghijklmnop" ${dummyAuthUrl}?api_key=XYZ123 sk-ant-api03-aaaaaaaaaaaaaaaa ghp_abcdefghijklmnopqrstuvwxyz password=s3cr3t`);
+  for (const leak of ['abcdefghijklmnop', 'dummy_pass123', 'XYZ123', 'sk-ant-api03', 'ghp_abc', 's3cr3t']) assert.ok(!s.includes(leak), `${leak} leaked: ${s}`);
 });
 
 test('input summaries never store file contents', () => {
