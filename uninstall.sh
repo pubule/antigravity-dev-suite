@@ -16,4 +16,4 @@ fi
 
 echo ""
 echo "dev plugin uninstalled."
-echo "Note: dependencies 'superpowers' and 'llm-council' were left intact in case other workflows use them."
+echo "Note: dependencies 'superpowers' and 'security-audit' were left intact in case other workflows use them."

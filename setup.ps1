@@ -10,7 +10,7 @@ Write-Host "=== Setup /dev SDLC Pipeline Suite (Windows) ===" -ForegroundColor C
 Write-Host ""
 
 # 1. Check prerequisites
-Write-Host "[1/4] Checking prerequisites..." -ForegroundColor Yellow
+Write-Host "[1/3] Checking prerequisites..." -ForegroundColor Yellow
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Error "ERROR: 'git' is not installed or not in PATH."
@@ -33,7 +33,7 @@ Write-Host "  ✓ claude CLI detected" -ForegroundColor Green
 Write-Host ""
 
 # 2. Install superpowers plugin
-Write-Host "[2/4] Installing dependency: superpowers plugin..." -ForegroundColor Yellow
+Write-Host "[2/3] Installing dependency: superpowers plugin..." -ForegroundColor Yellow
 try {
     & claude plugin install superpowers@claude-plugins-official --scope user
     Write-Host "  ✓ superpowers plugin installed" -ForegroundColor Green
@@ -42,30 +42,8 @@ try {
 }
 Write-Host ""
 
-# 3. Install llm-council skill
-Write-Host "[3/4] Installing dependency: llm-council skill..." -ForegroundColor Yellow
-$skillsDir = Join-Path $claudeHome "skills"
-$llmCouncilDir = Join-Path $skillsDir "llm-council"
-
-if (-not (Test-Path $skillsDir)) {
-    New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
-}
-
-if (Test-Path (Join-Path $llmCouncilDir ".git")) {
-    Write-Host "  Updating existing llm-council repository..."
-    git -C $llmCouncilDir pull --ff-only
-    Write-Host "  ✓ llm-council updated" -ForegroundColor Green
-} elseif (Test-Path $llmCouncilDir) {
-    Write-Host "  ✓ llm-council folder already exists at $llmCouncilDir" -ForegroundColor Green
-} else {
-    Write-Host "  Cloning llm-council into $llmCouncilDir..."
-    git clone https://github.com/tenfoldmarc/llm-council-skill.git $llmCouncilDir
-    Write-Host "  ✓ llm-council cloned" -ForegroundColor Green
-}
-Write-Host ""
-
-# 4. Install dev plugin
-Write-Host "[4/4] Installing dev plugin..." -ForegroundColor Yellow
+# 3. Install dev plugin
+Write-Host "[3/3] Installing dev plugin..." -ForegroundColor Yellow
 $installSuccess = $false
 try {
     & claude plugin marketplace add $scriptDir 2>$null

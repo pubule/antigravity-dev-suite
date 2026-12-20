@@ -19,4 +19,4 @@ if (Test-Path $devSkillTarget) {
 
 Write-Host ""
 Write-Host "dev plugin uninstalled." -ForegroundColor Green
-Write-Host "Note: dependencies 'superpowers' and 'llm-council' were left intact." -ForegroundColor Yellow
+Write-Host "Note: dependencies 'superpowers' and 'security-audit' were left intact." -ForegroundColor Yellow

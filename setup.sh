@@ -7,7 +7,7 @@ echo "=== Setup /dev SDLC Pipeline Suite ==="
 echo ""
 
 # 1. Check prerequisites
-echo "[1/4] Checking prerequisites..."
+echo "[1/3] Checking prerequisites..."
 
 if ! command -v git >/dev/null 2>&1; then
     echo "ERROR: 'git' is not installed or not in PATH." >&2
@@ -31,7 +31,7 @@ echo "  ✓ claude CLI detected"
 echo ""
 
 # 2. Install superpowers plugin
-echo "[2/4] Installing dependency: superpowers plugin..."
+echo "[2/3] Installing dependency: superpowers plugin..."
 if claude plugin install superpowers@claude-plugins-official --scope user; then
     echo "  ✓ superpowers plugin installed"
 else
@@ -39,26 +39,8 @@ else
 fi
 echo ""
 
-# 3. Install llm-council skill
-echo "[3/4] Installing dependency: llm-council skill..."
-LLM_COUNCIL_DIR="${HOME}/.claude/skills/llm-council"
-mkdir -p "${HOME}/.claude/skills"
-
-if [ -d "${LLM_COUNCIL_DIR}/.git" ]; then
-    echo "  Updating existing llm-council repository..."
-    git -C "${LLM_COUNCIL_DIR}" pull --ff-only || true
-    echo "  ✓ llm-council updated"
-elif [ -d "${LLM_COUNCIL_DIR}" ]; then
-    echo "  ✓ llm-council folder already exists at ${LLM_COUNCIL_DIR}"
-else
-    echo "  Cloning llm-council into ${LLM_COUNCIL_DIR}..."
-    git clone https://github.com/tenfoldmarc/llm-council-skill.git "${LLM_COUNCIL_DIR}"
-    echo "  ✓ llm-council cloned"
-fi
-echo ""
-
-# 4. Install dev plugin
-echo "[4/4] Installing dev plugin..."
+# 3. Install dev plugin
+echo "[3/3] Installing dev plugin..."
 claude plugin marketplace add "${SCRIPT_DIR}" 2>/dev/null || true
 if claude plugin install dev@dev-pipeline --scope user; then
     echo "  ✓ dev plugin installed from ${SCRIPT_DIR}"

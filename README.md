@@ -38,7 +38,7 @@ Includes interactive visual documentation: see [`README.html`](./README.html).
 
 ## 🚀 Quickstart Installation (Option 2)
 
-Setup scripts verify prerequisites, install required dependencies (`superpowers` and `llm-council`), and register the `/dev` suite.
+Setup scripts verify prerequisites, install required dependencies (`superpowers` and `security-audit`), and register the `/dev` suite.
 
 ### macOS / Linux
 ```bash
@@ -70,7 +70,7 @@ The setup script automatically wires together:
 | Dependency | Type | Role in Pipeline |
 |---|---|---|
 | `superpowers@claude-plugins-official` | Claude Code Plugin | Brainstorming, plan generation, git worktree management, branch finalization |
-| `llm-council` | Claude Code Skill | Multi-perspective Design Council (Phase 2) and Ship Council (Phase 9) |
+| `security-audit` | Claude Code Skill | Cloudflare SAST security audit (Phase 8.5) |
 | `dev` | Plugin / Skill | SDLC pipeline orchestrator, handoff detector hook, parallel workflow execution |
 
 ---
