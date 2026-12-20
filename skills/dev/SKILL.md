@@ -5,6 +5,15 @@ description: "Magnitude-aware SDLC pipeline. Classifies tasks as trivial/standar
 
 # /dev — Magnitude-Aware SDLC Pipeline
 
+<NON-NEGOTIABLE-PIPELINE-CONTRACT>
+CRITICAL DIRECTIVE FOR ALL MODELS (INCLUDING FAST/FLASH MODELS):
+You MUST NOT edit, write, or generate code files before:
+1. Writing `.dev-pipeline-state.json` (Phase 0)
+2. Completing Brainstorming with approved Error, Config, and Credential design (Phase 1)
+3. Writing the plan with user-confirmed Acceptance Criteria (Phase 3)
+Writing code prematurely or rationalizing phase skipping is an immediate failure of the pipeline.
+</NON-NEGOTIABLE-PIPELINE-CONTRACT>
+
 Orchestrate development from idea to ship-ready code. Magnitude determines ceremony — a typo fix skips councils; a new module gets the full pipeline.
 
 ## Routing Table
@@ -285,6 +294,12 @@ Compare the recorded task against the user's current request. "Same task" includ
 
 1. Get task description (from args or ask user).
 2. Classify magnitude: **TRIVIAL** (config/typo/1-file/deps/style) | **STANDARD** (feature/multi-file/bug/API) | **COMPLEX** (architecture/new module/cross-cutting/security-sensitive).
+   - **Hard TRIVIAL Disqualifiers (MANDATORY FOR ALL MODELS):** A task CANNOT be classified as TRIVIAL if it:
+     - creates a new tool, script, app, CLI, service, or module (triggers IS_GREENFIELD)
+     - touches or introduces authentication, credentials, tokens, or passwords (triggers HAS_CREDENTIALS)
+     - defines or modifies configurable parameters, model calls, or endpoints (triggers HAS_CONFIG)
+     - modifies logic across multiple files or creates new entrypoints.
+     If ANY disqualifier holds, magnitude MUST be escalated to **STANDARD** or **COMPLEX**.
 2b. **Set `IS_GREENFIELD`** (see §IS_GREENFIELD trigger). Announce it: "🧯 Greenfield detected — error handling & logging will be designed in Phase 1 and verified at gate G8.5b." Store in state as `isGreenfield`.
    - **IS_GREENFIELD + TRIVIAL is a contradiction.** A new tool/app/module is never trivial. Escalate to STANDARD (upward reclassification is the default) and say why. If the user insists on TRIVIAL, keep the flag: the trivial path still owes the proportional Error & Logging proposal (§Resilience & Observability Design, minimal subset) inline before implementing, and G8.5b still applies.
 2c. **Set `IS_AGENTIC`** (see §IS_AGENTIC trigger). Announce it: "🔭 Agentic code detected — this tool will call an AI. I'll ask you how much of its reasoning, metrics and tracing you want to be able to inspect." Store in state as `isAgentic`. IS_AGENTIC implies IS_GREENFIELD for the touched surface. If magnitude is TRIVIAL, ask the AI Observability Proposal right here, before step 3.
