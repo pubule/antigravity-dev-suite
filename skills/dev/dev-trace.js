@@ -546,6 +546,34 @@ function aiCliGuard(input) {
   };
 }
 
+function trivialGuard(input, dir, sid) {
+  if (process.env.DEV_TRACE_GATE === '0') return null;
+  if (input.tool_name !== 'Write' && input.tool_name !== 'Edit') return null;
+  const p = String((input.tool_input && (input.tool_input.file_path || input.tool_input.path)) || '');
+  if (!p.endsWith('.dev-pipeline-state.json')) return null;
+
+  let content = '';
+  if (input.tool_name === 'Write') {
+    content = String((input.tool_input && input.tool_input.content) || '');
+  } else if (input.tool_name === 'Edit') {
+    content = String((input.tool_input && input.tool_input.new_string) || '');
+  }
+
+  if (!/"magnitude"\s*:\s*"trivial"/i.test(content)) return null;
+
+  const events = readEvents(sessionFile(dir, sid));
+  const hasUserTrivialFlag = events.some((e) => e.ev === 'prompt' && /--trivial\b/i.test(e.prompt || ''));
+  if (hasUserTrivialFlag) return null;
+
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: 'dev-trace: TRIVIAL magnitude is blocked by policy. Autonomous selection of TRIVIAL by the model is forbidden to prevent skipped gates. Minimum allowed magnitude is STANDARD (or COMPLEX). TRIVIAL is permitted ONLY if the user explicitly specifies the `--trivial` flag in their prompt. Reclassify task as STANDARD (or COMPLEX).',
+    },
+  };
+}
+
 // ─── pipeline phases and gates ──────────────────────────────────────
 
 function gateSnapshot(state) {
@@ -810,6 +838,21 @@ function stopGate(input, dir, sid) {
     };
   }
 
+  const sf = findPipelineState(input.cwd);
+  if (sf) {
+    const state = readJson(sf, null);
+    if (state && state.magnitude === 'trivial') {
+      const hasUserTrivialFlag = events.some((e) => e.ev === 'prompt' && /--trivial\b/i.test(e.prompt || ''));
+      if (!hasUserTrivialFlag) {
+        append(dir, sid, { ev: 'gate', gate: 'trace.unauthorized-trivial', value: false });
+        return {
+          decision: 'block',
+          reason: 'dev-trace: TRIVIAL magnitude is active without explicit user authorization (--trivial flag was not found in user prompts). Escalation to STANDARD is required by policy. Update .dev-pipeline-state.json to magnitude: "standard" and execute the standard pipeline phases (Brainstorm, Plan, Worktree, Workflow).',
+        };
+      }
+    }
+  }
+
   return null;
 }
 
@@ -916,8 +959,8 @@ function handleHook(input) {
       append(dir, sid, { ev: 'prompt', cwd, prompt: clean(input.prompt, Math.min(limits().reason || 200, 400)) });
       return null;
     case 'PreToolUse': {
-      const denied = aiCliGuard(input);
-      append(dir, sid, { ev: 'tool.start', id: input.tool_use_id, tool: input.tool_name, agent, input: summarizeInput(input.tool_name, input.tool_input), denied: denied ? 'unstructured-ai-cli' : undefined });
+      const denied = aiCliGuard(input) || trivialGuard(input, dir, sid);
+      append(dir, sid, { ev: 'tool.start', id: input.tool_use_id, tool: input.tool_name, agent, input: summarizeInput(input.tool_name, input.tool_input), denied: denied ? 'denied' : undefined });
       return denied;
     }
     case 'PostToolUse': {

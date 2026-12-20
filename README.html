@@ -136,7 +136,7 @@
 <p>Phase 0 classifies every task into one of three levels. This is the <strong>single source of truth</strong> &mdash; all phase skip/run decisions derive from it.</p>
 
 <div class="card">
-  <h3><span class="badge badge-trivial">TRIVIAL</span> Config, typo, 1-file fix, deps, style-only</h3>
+  <h3><span class="badge badge-trivial">TRIVIAL</span> Explicit user '--trivial' flag only (typos, docs-only, mechanical single-line tweaks)</h3>
   <div class="flow">
     <span class="flow-item flow-always">Triage</span>
     <span class="flow-arrow">&rarr;</span>
@@ -148,7 +148,7 @@
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Finish</span>
   </div>
-  <p style="font-size:0.85rem; color:var(--muted)">Zero ceremony. No complex ceremony, no quiz. Fast test oracle &rarr; commit. ~2K tokens.</p>
+  <p style="font-size:0.85rem; color:var(--muted)">User-activated only via <code>--trivial</code>. Autonomous selection by model is blocked by <code>trivialGuard</code>. Fast test oracle &rarr; commit. ~2K tokens.</p>
 </div>
 
 <div class="card">

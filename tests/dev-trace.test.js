@@ -145,6 +145,31 @@ test('Stop blocks when code files were modified in Phase 5+ without running veri
   assert.strictEqual(hook(sb, 'Stop', { stop_hook_active: false }), null, 'stop passes after verification');
 });
 
+test('TRIVIAL magnitude is blocked unless --trivial was in the user prompt', () => {
+  const sb = sandbox();
+  const sf = path.join(sb.repo, '.dev-pipeline-state.json');
+
+  // Case 1: Prompt without --trivial
+  hook(sb, 'UserPromptSubmit', { prompt: 'fix typo in README' });
+  const deny = hook(sb, 'PreToolUse', {
+    tool_name: 'Write',
+    tool_use_id: 'w_triv',
+    tool_input: { file_path: sf, content: JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }) },
+  });
+  assert.ok(deny, 'expected PreToolUse denial for autonomous trivial selection');
+  assert.strictEqual(deny.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /TRIVIAL magnitude is blocked/);
+
+  // Case 2: Prompt with --trivial
+  hook(sb, 'UserPromptSubmit', { prompt: '/dev --trivial fix typo in README' });
+  const allow = hook(sb, 'PreToolUse', {
+    tool_name: 'Write',
+    tool_use_id: 'w_triv2',
+    tool_input: { file_path: sf, content: JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }) },
+  });
+  assert.strictEqual(allow, null, 'PreToolUse allows trivial when --trivial flag is present');
+});
+
 test('no block outside an active /dev pipeline, nor for non-verification commands', () => {
   const sb = sandbox();
   hook(sb, 'UserPromptSubmit', { prompt: 'go' });

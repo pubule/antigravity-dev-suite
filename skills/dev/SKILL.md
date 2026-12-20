@@ -293,8 +293,9 @@ Compare the recorded task against the user's current request. "Same task" includ
 ### Step 0b: Fresh pipeline
 
 1. Get task description (from args or ask user).
-2. Classify magnitude: **TRIVIAL** (config/typo/1-file/deps/style) | **STANDARD** (feature/multi-file/bug/API) | **COMPLEX** (architecture/new module/cross-cutting/security-sensitive).
-   - **Hard TRIVIAL Disqualifiers (MANDATORY FOR ALL MODELS):** A task CANNOT be classified as TRIVIAL if it:
+2. Classify magnitude: **TRIVIAL** (explicit user `--trivial` flag only) | **STANDARD** (feature/multi-file/bug/API) | **COMPLEX** (architecture/new module/cross-cutting/security-sensitive).
+   - **MANDATORY POLICY: TRIVIAL requires explicit user `--trivial` flag**: Autonomous selection or downgrade to TRIVIAL by the model is blocked by `trivialGuard` in the PreToolUse hook. Default magnitude baseline is **STANDARD**. TRIVIAL is permitted ONLY if the user explicitly specified the `--trivial` flag in their prompt.
+   - **Hard TRIVIAL Disqualifiers (MANDATORY FOR ALL MODELS):** Even with `--trivial`, a task CANNOT be classified as TRIVIAL if it:
      - creates a new tool, script, app, CLI, service, or module (triggers IS_GREENFIELD)
      - touches or introduces authentication, credentials, tokens, or passwords (triggers HAS_CREDENTIALS)
      - defines or modifies configurable parameters, model calls, or endpoints (triggers HAS_CONFIG)

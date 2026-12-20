@@ -10,10 +10,10 @@ Includes interactive visual documentation: see [`README.html`](./README.html).
 ## ⚡ Key Capabilities
 
 - **Deterministic Routing Table:**
-  - **TRIVIAL:** Quick fixes, typos, dependency bumps (skips councils and worktrees; executes fast verification and scoped audits).
-  - **STANDARD:** New features, non-trivial bugs (brainstorming, implementation plans, parallel workflows, ship council).
+  - **TRIVIAL:** User-activated only via `--trivial` (typos, docs-only, mechanical single-line tweaks). Autonomous model selection is blocked by `trivialGuard`.
+  - **STANDARD:** Default baseline for all feature, bug, logic, script, and multi-file changes (brainstorming, implementation plans, parallel workflows, ship council).
   - **COMPLEX:** Architectural changes, new modules, security-sensitive work (Design Council, rigorous planning, dual adversarial reviews).
-  - **Hard TRIVIAL Disqualifiers:** Greenfield tools/apps, secrets/credentials, configuration surfaces, cross-file logic, and fast/flash models (`gemini-3.8-flash*`, `haiku`) modifying code are strictly disqualified from TRIVIAL and escalated to STANDARD/COMPLEX.
+  - **Hard TRIVIAL Disqualifiers:** Greenfield tools/apps, secrets/credentials, configuration surfaces, cross-file logic, and fast/flash models (`gemini-3.8-flash*`, `haiku`) modifying code are strictly disqualified from TRIVIAL even with `--trivial`.
 - **Enforced Quality Gates:**
   - **Gate G1:** Design Review GO mandatory for COMPLEX tasks.
   - **Gate G2:** Implementation plan saved to disk with confirmed Acceptance Criteria for STANDARD+.
