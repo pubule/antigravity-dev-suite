@@ -201,6 +201,18 @@
 
 <p><strong>Dynamic re-evaluation:</strong> Triage is not final. Magnitude is re-evaluated at 2 checkpoints (after codebase analysis, after first implementation). Upward reclassification by default; downward with user confirmation only. Dirty-tree handling via <code>git stash</code> on escalation.</p>
 
+<div class="card" style="border-left: 3px solid var(--accent); background: rgba(59,130,246,0.05); margin-top: 1rem;">
+  <h4 style="margin-top:0;">Hard TRIVIAL Disqualifiers &amp; Fast/Flash Models</h4>
+  <p style="font-size:0.85rem;">A task <strong>CANNOT</strong> be classified as TRIVIAL and MUST be escalated to STANDARD/COMPLEX if it:</p>
+  <ul style="font-size:0.85rem;">
+    <li>Creates a new tool, script, app, CLI, service, or module (<code>IS_GREENFIELD</code>).</li>
+    <li>Touches credentials, secrets, tokens, or passwords (<code>HAS_CREDENTIALS</code>).</li>
+    <li>Modifies configurable parameters, endpoints, or prompts (<code>HAS_CONFIG</code>).</li>
+    <li>Modifies logic across multiple files or creates new entrypoints.</li>
+    <li>Operates on fast/flash models (<code>gemini-3.8-flash*</code>, <code>haiku</code>) and modifies code logic (fast models require STANDARD/COMPLEX to enforce independent subagent reviews and deterministic test oracles).</li>
+  </ul>
+</div>
+
 <!-- ─── PHASE BREAKDOWN ────────────────────────────────── -->
 
 <h2>Phase-by-Phase Breakdown</h2>
@@ -227,14 +239,14 @@
   <summary>Phase 1: Brainstorm <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Skill:</strong> <code>superpowers:brainstorming</code></p>
-    <p>Explores project context, asks clarifying questions one at a time, proposes 2-3 approaches with trade-offs, presents design for user approval. If HAS_CONFIG, mandates §Profile-Oriented Configuration Design (zero hardcoded prompts/endpoints). Saves design doc to <code>docs/superpowers/specs/</code>.</p>
+    <p>Explores project context, asks clarifying questions one at a time, proposes 2-3 approaches with trade-offs, presents design for user approval. If HAS_CONFIG, mandates §Profile-Oriented Configuration Design. If HAS_CREDENTIALS, mandates §Credential Isolation &amp; Secret Storage Design. Saves design doc to <code>docs/superpowers/specs/</code>.</p>
   </div>
 </details>
 
 <details>
   <summary>Phase 2: Design Review <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p>Single independent Challenger Agent pressure-tests the design for edge cases, performance cliffs, and soundness gaps. If HAS_CONFIG, verifies profile-oriented configuration. GO &rarr; proceed to Plan. NO-GO &rarr; refine spec with brainstorming.</p>
+    <p>Single independent Challenger Agent pressure-tests the design for edge cases, performance cliffs, and soundness gaps. If HAS_CONFIG, verifies profile configuration. If HAS_CREDENTIALS, verifies secret file isolation and .gitignore. GO &rarr; proceed to Plan. NO-GO &rarr; refine spec with brainstorming.</p>
   </div>
 </details>
 
@@ -242,7 +254,7 @@
   <summary>Phase 3: Write Plan <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Skill:</strong> <code>superpowers:writing-plans</code></p>
-    <p>Maps file structure, defines bite-sized tasks with TDD steps. If HAS_CONFIG, includes Configuration &amp; Profiles task group before feature logic. Saves to <code>docs/superpowers/plans/</code>.</p>
+    <p>Maps file structure, defines bite-sized tasks with TDD steps. If HAS_CONFIG, includes Configuration &amp; Profiles task group. If HAS_CREDENTIALS, includes Credentials &amp; Secrets Isolation task group. Saves to <code>docs/superpowers/plans/</code>.</p>
   </div>
 </details>
 
@@ -279,14 +291,17 @@
 <details>
   <summary>Phase 8.5: Deterministic Oracle Gate <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p><strong>Gate G2.5:</strong> Rigid programmatic check without LLM subjectivity:</p>
+    <p><strong>Gate G8.5:</strong> Rigid programmatic check without LLM subjectivity:</p>
     <ul>
       <li>Project test suite: exit code 0, 0 failures.</li>
       <li>Project linter / typechecker (<code>tsc</code>, <code>eslint</code>, <code>ruff</code>, <code>cargo</code>): exit code 0.</li>
       <li>Working tree clean of untracked stray files.</li>
-      <li>If IS_GREENFIELD (Gate G2.5b): Resilience &amp; Observability checklist passed (timeouts, boundaries, correlation IDs).</li>
-      <li>If IS_AGENTIC (Gate G2.5c): Agent Tracing verified with real run spans.</li>
-      <li>If HAS_CONFIG (Gate G2.5d): Profile-Oriented Configuration checklist passed (zero hardcoded prompts/endpoints; configuration exposed via profiles).</li>
+      <li><strong>Stop Hook Enforcement:</strong> If code files were modified in Phase 5+, the harness Stop hook blocks completion until a test command (<code>npm test</code>, <code>pytest</code>, <code>cargo test</code>, <code>tsc</code>, etc.) executes with exit code 0. Verbal self-certification without tool evidence is blocked mechanically.</li>
+      <li><strong>Exhaustive Sweep Oracle:</strong> Zero dangling references across repo on removal or rename.</li>
+      <li>If IS_GREENFIELD (Gate G8.5b): Resilience &amp; Observability checklist passed (timeouts, boundaries, correlation IDs).</li>
+      <li>If IS_AGENTIC (Gate G8.5c): Agent Tracing verified with real run spans.</li>
+      <li>If HAS_CONFIG (Gate G8.5d): Profile-Oriented Configuration checklist passed (zero hardcoded prompts/endpoints; configuration exposed via profiles).</li>
+      <li>If HAS_CREDENTIALS (Gate G8.5e): Credential Isolation checklist passed (dedicated gitignored credentials file, zero secrets in profile config/code).</li>
     </ul>
   </div>
 </details>
@@ -294,7 +309,7 @@
 <details>
   <summary>Phase 8.6: UI Quality Gate <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span> (if HAS_FRONTEND)</summary>
   <div class="detail-content">
-    <p><strong>Gate G2.6:</strong> Deterministic anti-pattern scan (<code>npx impeccable detect</code>, 0 tokens) on changed frontend files.</p>
+    <p><strong>Gate G8.6:</strong> Deterministic anti-pattern scan (<code>npx impeccable detect</code>, 0 tokens) on changed frontend files.</p>
   </div>
 </details>
 

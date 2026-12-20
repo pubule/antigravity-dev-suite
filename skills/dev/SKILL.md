@@ -232,7 +232,7 @@ node <skill_dir>/dev-trace.js export [session] > trace.json            # OTLP/JS
 **Rules (non-negotiable):**
 1. **Diagnose from the trace, not from memory.** Before any debug step — verify failure, review/audit remediation, challenger NO-GO, Workflow `FAILED`, or resuming a handoff — run `dev-trace.js failures` (or `summary`) and quote the verbatim error and the trace call number in your reasoning. A fix that does not cite the evidence it is fixing is a guess.
 2. **Narrate decisions in one line.** Hidden thinking is not always persisted, so the trace's "why" comes from what you write. Before each phase entry, each fix and each gate verdict, write one visible line: `Decision: <what> — because <evidence>`. It costs a sentence and makes every later diagnosis possible.
-3. **The last run counts.** A verification command (tests, build, lint, type check) whose last run in the turn is red is red. The Stop hook enforces it: if one failed and was never re-run green, it blocks once and lists them. Fix and re-run the SAME command, or say plainly that it still fails and record it in `HANDOFF.md`.
+3. **The last run counts (and unverified edits are blocked).** A verification command (tests, build, lint, type check) whose last run in the turn is red is red. The Stop hook enforces it: if one failed and was never re-run green, it blocks once and lists them. Furthermore, if code files were modified (`Edit`/`Write`) during Phase 5+ and no verification/test command was executed afterwards, the Stop hook blocks completion (Gate G8.5). Fix and re-run the verification command until it passes, or state plainly that it still fails and record it in `HANDOFF.md`.
 4. **Never claim a result the trace contradicts.** "Tests pass", "build is green", "review said GO" must match the trace. If they do not, the trace wins.
 5. **Nested AI calls are traced too.** When you call another model from the shell during the pipeline (second opinions, challengers, code generation with `claude -p`, `gemini -p`, `agy -p`, `codex exec`):
    - always request structured output and keep that JSON on stdout or `tee` it, so the trace can parse turns, tokens, tool calls and errors. While a pipeline is active the PreToolUse hook **denies** `claude`/`gemini`/`agy`/`codex`/`cursor-agent` headless calls without it:
@@ -298,7 +298,8 @@ Compare the recorded task against the user's current request. "Same task" includ
      - creates a new tool, script, app, CLI, service, or module (triggers IS_GREENFIELD)
      - touches or introduces authentication, credentials, tokens, or passwords (triggers HAS_CREDENTIALS)
      - defines or modifies configurable parameters, model calls, or endpoints (triggers HAS_CONFIG)
-     - modifies logic across multiple files or creates new entrypoints.
+     - modifies logic across multiple files or creates new entrypoints
+     - operates on fast/flash models (`gemini-3.8-flash*`, `haiku`) and modifies code logic or functions (flash models require STANDARD/COMPLEX to enforce independent subagent reviews and deterministic test oracles).
      If ANY disqualifier holds, magnitude MUST be escalated to **STANDARD** or **COMPLEX**.
 2b. **Set `IS_GREENFIELD`** (see §IS_GREENFIELD trigger). Announce it: "🧯 Greenfield detected — error handling & logging will be designed in Phase 1 and verified at gate G8.5b." Store in state as `isGreenfield`.
    - **IS_GREENFIELD + TRIVIAL is a contradiction.** A new tool/app/module is never trivial. Escalate to STANDARD (upward reclassification is the default) and say why. If the user insists on TRIVIAL, keep the flag: the trivial path still owes the proportional Error & Logging proposal (§Resilience & Observability Design, minimal subset) inline before implementing, and G8.5b still applies.

@@ -13,6 +13,7 @@ Includes interactive visual documentation: see [`README.html`](./README.html).
   - **TRIVIAL:** Quick fixes, typos, dependency bumps (skips councils and worktrees; executes fast verification and scoped audits).
   - **STANDARD:** New features, non-trivial bugs (brainstorming, implementation plans, parallel workflows, ship council).
   - **COMPLEX:** Architectural changes, new modules, security-sensitive work (Design Council, rigorous planning, dual adversarial reviews).
+  - **Hard TRIVIAL Disqualifiers:** Greenfield tools/apps, secrets/credentials, configuration surfaces, cross-file logic, and fast/flash models (`gemini-3.8-flash*`, `haiku`) modifying code are strictly disqualified from TRIVIAL and escalated to STANDARD/COMPLEX.
 - **Enforced Quality Gates:**
   - **Gate G1:** Design Review GO mandatory for COMPLEX tasks.
   - **Gate G2:** Implementation plan saved to disk with confirmed Acceptance Criteria for STANDARD+.
@@ -124,7 +125,7 @@ node $D/dev-trace.js export > trace.json   # OTLP/JSON for Jaeger, Phoenix, Lang
 **How it is enforced in `/dev`:**
 - **Gate GT:** Phase 0 runs `doctor`. An untraced run needs the user's explicit waiver.
 - **Diagnose from the trace:** every debug, remediation, NO-GO and resume step starts from `dev-trace.js failures` and cites the verbatim error.
-- **Stop check:** while a pipeline is active, if a test, build, lint or type-check command failed in the turn and was never re-run green, the Stop hook blocks once and lists it. The agent then has to fix it or say plainly that it still fails.
+- **Stop check (Gate G8.5 enforcement):** while a pipeline is active, the Stop hook blocks if: (1) a test, build, lint or type-check command failed in the turn and was never re-run green; (2) code files were modified (`Edit`/`Write`) in Phase 5+ without any subsequent verification/test command executed. The agent cannot self-certify completion verbally without programmatic exit code 0.
 - **Ship Council** receives the trace summary. **Phase 11** reports `N tool calls, F failures (U unresolved)`.
 - **Nested AI calls:** while a pipeline is active, a headless `agy`/`claude`/`gemini`/`codex`/`cursor-agent` call without structured output is denied, because its internals would be invisible (e.g. `agy -p "…" --output-format stream-json --print-timeout 15m`). The trace flags `agy` runs with no timeout, since its default is unlimited. CLIs without a JSON mode are still traced for latency and outcome, and flagged as "internals not traced".
 - **You choose what to see (gate GA):** when the tool you are building calls an AI (SDK or `claude -p` / `gemini -p` / `agy -p` / `codex exec`), `/dev` must ask you how much you want to inspect: **A** full (reasoning per step, metrics, traces, failures, report + OTLP), **B** pick items, **C** minimal, **D** none. The Stop hook scans the diff for SDK imports and headless AI CLI calls and blocks until your answer is recorded. Your choice becomes requirements in the design, the plan and gate G8.5c. To make A your standing default (still confirmed with one line each time), put `{"agentObservabilityDefault": "A"}` in `~/.claude/dev-pipeline.json`.
