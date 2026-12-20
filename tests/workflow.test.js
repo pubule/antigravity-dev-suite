@@ -23,13 +23,13 @@ async function run(responder, args = {}) {
 test('happy path returns devTrace with one span per agent call', async () => {
   const { result, calls, phases } = await run((label) => {
     if (label === 'parse-plan') return { tasks: [{ id: 'T1', description: 'a' }, { id: 'T2', description: 'b' }] };
-    if (label === 'integrator') return { merged: true, conflicts: [] };
     if (label.startsWith('verify')) return { passed: true };
-    if (label === 'maestro-review') return { findings: [] };
+    if (label === 'code-review') return { findings: [] };
+    if (label.startsWith('task-critic')) return { isTaskFullySatisfied: true, blockingGaps: [] };
     return {};
   });
   assert.strictEqual(result.status, 'SUCCESS');
-  assert.deepStrictEqual(phases, ['Implement', 'Integrate', 'Verify', 'Review', 'Audit']);
+  assert.deepStrictEqual(phases, ['Implement', 'Verify', 'Review', 'Audit', 'Critic']);
   assert.strictEqual(result.devTrace.spans.length, calls.length);
   for (const s of result.devTrace.spans) {
     assert.ok(typeof s.start === 'number' && s.end >= s.start, `span ${s.label} timed`);
@@ -41,7 +41,6 @@ test('happy path returns devTrace with one span per agent call', async () => {
 test('verify failure after 3 cycles returns FAILED with failures and failing spans', async () => {
   const { result } = await run((label) => {
     if (label === 'parse-plan') return { tasks: [{ id: 'T1', description: 'a' }] };
-    if (label === 'integrator') return { merged: true };
     if (label.startsWith('verify')) return { passed: false, failures: ['a.test.js: expected 2 got 3'] };
     return {};
   });
@@ -56,9 +55,9 @@ test('an agent that throws is recorded as a failed span', async () => {
   const { result } = await run((label) => {
     if (label === 'parse-plan') return { tasks: [{ id: 'T1', description: 'a' }, { id: 'T2', description: 'b' }] };
     if (label === 'impl:T2') throw new Error('worktree creation failed');
-    if (label === 'integrator') return { merged: true };
     if (label.startsWith('verify')) return { passed: true };
-    if (label === 'maestro-review') return { findings: [] };
+    if (label === 'code-review') return { findings: [] };
+    if (label.startsWith('task-critic')) return { isTaskFullySatisfied: true, blockingGaps: [] };
     return {};
   });
   assert.strictEqual(result.implemented, 1);

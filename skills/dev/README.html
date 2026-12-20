@@ -24,7 +24,6 @@
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin: 1.2rem 0; }
   .card h3 { margin-top: 0; }
   .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
-  .badge-trivial { background: #dcfce7; color: #166534; }
   .badge-standard { background: #dbeafe; color: #1e40af; }
   .badge-complex { background: #fce7f3; color: #9d174d; }
   .badge-interactive { background: #fef3c7; color: #92400e; }
@@ -133,7 +132,7 @@
 
 <h2>Magnitude Triage</h2>
 
-<p>Phase 0 classifies every task into two levels. TRIVIAL magnitude has been <strong>permanently abolished</strong> to ensure zero model bypass and enforce rigorous verification across every task.</p>
+<p>Phase 0 classifies every task into two rigorous levels: <strong>STANDARD</strong> (default baseline for all development tasks) and <strong>COMPLEX</strong> (for architectural and cross-cutting systems).</p>
 
 <div class="card">
   <h3><span class="badge badge-standard">STANDARD</span> Feature, bug fix, script, refactor, API or doc change (Default Baseline)</h3>
@@ -186,8 +185,8 @@
 <p><strong>Dynamic re-evaluation:</strong> Triage is not final. Magnitude is re-evaluated at 2 checkpoints (after codebase analysis, after first implementation). Upward reclassification (standard &rarr; complex) by default; downward with user confirmation only. Dirty-tree handling via <code>git stash</code> on escalation.</p>
 
 <div class="card" style="border-left: 3px solid var(--accent); background: rgba(59,130,246,0.05); margin-top: 1rem;">
-  <h4 style="margin-top:0;">Zero Bypass: TRIVIAL Permanently Abolished</h4>
-  <p style="font-size:0.85rem;">To eliminate shortcuts, rationalized gate-skipping, and confirmation bias (especially prominent on fast/flash models), TRIVIAL magnitude has been completely removed from <code>/dev</code>. Attempts by models to select or write TRIVIAL magnitude to state are blocked by <code>trivialGuard</code> in the PreToolUse and Stop hooks.</p>
+  <h4 style="margin-top:0;">Zero Bypass Policy</h4>
+  <p style="font-size:0.85rem;">To eliminate shortcuts, rationalized gate-skipping, and confirmation bias, all development tasks run as STANDARD or COMPLEX with mandatory Brainstorming, Plan with Acceptance Criteria, isolated Worktree, and Critic reviews.</p>
 </div>
 
 <!-- ─── PHASE BREAKDOWN ────────────────────────────────── -->
@@ -246,7 +245,7 @@
 <details open>
   <summary>Phases 5-8: Implement + Verify + Review + Audit + Critic <span class="badge badge-parallel">ANTHROPIC LOOPS WORKFLOW</span></summary>
   <div class="detail-content">
-    <p>For STANDARD/COMPLEX, these phases run as a <strong>deterministic background Workflow</strong> implementing the Anthropic Evaluator-Optimizer loop pattern. For TRIVIAL, runs inline directly.</p>
+    <p>These phases run as a <strong>deterministic background Workflow</strong> implementing the Anthropic Evaluator-Optimizer loop pattern with progressive task execution, test verification loops, adversarial review, SAST audit, and task completion critic.</p>
 
     <h4 style="margin-top:1rem">5. Implement (Progressive Execution)</h4>
     <p>Tasks are executed progressively in the worktree to ensure solid context consolidation, with TDD discipline (RED &rarr; GREEN).</p>
@@ -578,15 +577,15 @@ assert(git_status.is_clean && tests_pass() && linter_exit_0)
 <h2>Quick Reference</h2>
 
 <table>
-  <tr><th>Aspect</th><th>TRIVIAL</th><th>STANDARD</th><th>COMPLEX</th></tr>
-  <tr><td>Phases</td><td>6</td><td>10</td><td>11</td></tr>
-  <tr><td>TDD / Loops</td><td>Optional</td><td>Evaluator-Optimizer Loop</td><td>Evaluator-Optimizer Loop</td></tr>
-  <tr><td>Security Audit</td><td>Skip</td><td>Cloudflare SAST (if API/I/O)</td><td>Cloudflare SAST (always)</td></tr>
-  <tr><td>Quality Gate</td><td colspan="3">Deterministic Oracle Gate (Tests exit 0 + Linter/Compiler exit 0)</td></tr>
-  <tr><td>Task Critic</td><td>Skip</td><td>Adversarial Critic (Diff vs Spec)</td><td>Adversarial Critic (Diff vs Spec)</td></tr>
-  <tr><td>Est. tokens</td><td>~2K</td><td>~25K&ndash;35K</td><td>~70K&ndash;90K</td></tr>
-  <tr><td>Est. time</td><td>30s&ndash;1 min</td><td>3&ndash;5 min</td><td>10&ndash;20 min</td></tr>
-  <tr><td><code>HANDOFF.md</code></td><td colspan="3">Always &mdash; written at Phase 0, refreshed every phase, kept after completion</td></tr>
+  <tr><th>Aspect</th><th>STANDARD</th><th>COMPLEX</th></tr>
+  <tr><td>Phases</td><td>10</td><td>11</td></tr>
+  <tr><td>TDD / Loops</td><td>Evaluator-Optimizer Loop</td><td>Evaluator-Optimizer Loop</td></tr>
+  <tr><td>Security Audit</td><td>Cloudflare SAST (if API/I/O)</td><td>Cloudflare SAST (always)</td></tr>
+  <tr><td>Quality Gate</td><td colspan="2">Deterministic Oracle Gate (Tests exit 0 + Linter/Compiler exit 0)</td></tr>
+  <tr><td>Task Critic</td><td>Adversarial Critic (Diff vs Spec)</td><td>Adversarial Critic (Diff vs Spec)</td></tr>
+  <tr><td>Est. tokens</td><td>~25K&ndash;35K</td><td>~70K&ndash;90K</td></tr>
+  <tr><td>Est. time</td><td>3&ndash;5 min</td><td>10&ndash;20 min</td></tr>
+  <tr><td><code>HANDOFF.md</code></td><td colspan="2">Always &mdash; written at Phase 0, refreshed every phase, kept after completion</td></tr>
 </table>
 
 <footer>

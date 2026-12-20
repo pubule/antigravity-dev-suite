@@ -35,7 +35,7 @@ Single source of truth. Derive all skip/run decisions from this table.
 | 10.5. Knowledge Quiz | — | skip | run (3 questions) |
 | 11. Finish | `superpowers:finishing-a-development-branch` | run | run |
 
-**Zero Bypass Policy:** TRIVIAL magnitude has been permanently abolished. Every task runs Brainstorm, Plan, Worktree, and the Workflow Evaluator-Optimizer loop.
+**Zero Bypass Policy:** Every development task runs as STANDARD or COMPLEX. Every task runs Brainstorm, Plan, Worktree, and the Workflow Evaluator-Optimizer loop.
 
 **PHASE GATE ENFORCEMENT (MANDATORY):**
 
@@ -294,7 +294,7 @@ Compare the recorded task against the user's current request. "Same task" includ
 
 1. Get task description (from args or ask user).
 2. Classify magnitude: **STANDARD** (feature/multi-file/bug/API/script/any code change) | **COMPLEX** (architecture/new module/cross-cutting/security-sensitive).
-   - **POLICY: TRIVIAL is permanently abolished**: Every task runs the full pipeline with Brainstorming, Plan with Acceptance Criteria, isolated Worktree, Evaluator-Optimizer loop, and Gate 8.5.
+   - **Magnitudes**: Every task is classified as STANDARD (feature/multi-file/bug/API/script/any code change) or COMPLEX (architecture/new module/cross-cutting/security-sensitive). Every task runs the full pipeline with Brainstorming, Plan with Acceptance Criteria, isolated Worktree, Evaluator-Optimizer loop, and Gate 8.5.
 2b. **Set `IS_GREENFIELD`** (see §IS_GREENFIELD trigger). Announce it: "🧯 Greenfield detected — error handling & logging will be designed in Phase 1 and verified at gate G8.5b." Store in state as `isGreenfield`.
 2c. **Set `IS_AGENTIC`** (see §IS_AGENTIC trigger). Announce it: "🔭 Agentic code detected — this tool will call an AI. I'll ask you how much of its reasoning, metrics and tracing you want to be able to inspect." Store in state as `isAgentic`. IS_AGENTIC implies IS_GREENFIELD for the touched surface.
 2d. **Set `HAS_CONFIG`** (see §HAS_CONFIG trigger). Announce it: "⚙️ Configurable surface detected — prompts, endpoints, and parameters will be exposed via profile-oriented configuration (gate G8.5d)." Store in state as `hasConfig`.

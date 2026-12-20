@@ -12,7 +12,6 @@ Includes interactive visual documentation: see [`README.html`](./README.html).
 - **Deterministic Routing Table (Zero-Bypass Policy):**
   - **STANDARD (Default Baseline):** Applied to all feature, bug, logic, script, refactor, and documentation changes. Runs Brainstorming, structured planning with user-confirmed Acceptance Criteria, isolated git worktrees, Evaluator-Optimizer TDD loops, and Gate 8.5.
   - **COMPLEX:** Architectural changes, new modules, security-sensitive work (Challenger Design Review, rigorous planning, dual adversarial reviews, Knowledge Quiz).
-  - **TRIVIAL Permanently Abolished:** To prevent model drift, hallucinated shortcuts, and confirmation bias (especially on fast/flash models), TRIVIAL magnitude has been completely eliminated from the pipeline. Autonomous selection or attempt to write TRIVIAL is blocked by `trivialGuard` in the PreToolUse and Stop hooks.
 - **Enforced Quality Gates:**
   - **Gate G1:** Design Review GO mandatory for COMPLEX tasks.
   - **Gate G2:** Implementation plan saved to disk with confirmed Acceptance Criteria for STANDARD+.

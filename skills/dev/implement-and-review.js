@@ -161,14 +161,18 @@ const implementedResults = []
 for (let i = 0; i < tasks.length; i++) {
   const task = tasks[i]
   log(`Implementing task ${i + 1}/${tasks.length}: ${task.id}`)
-  const res = await tracedAgent(
-    `Implement this plan task progressively in the current working tree:\n\nTask: ${task.description}\nTarget files: ${(task.files || []).join(', ') || 'determine from task'}\n\n${tddInstruction}\n\nRun relevant tests to confirm green before finishing.`,
-    {
-      label: `impl:${task.id}`,
-      phase: 'Implement'
-    }
-  )
-  implementedResults.push(res)
+  try {
+    const res = await tracedAgent(
+      `Implement this plan task progressively in the current working tree:\n\nTask: ${task.description}\nTarget files: ${(task.files || []).join(', ') || 'determine from task'}\n\n${tddInstruction}\n\nRun relevant tests to confirm green before finishing.`,
+      {
+        label: `impl:${task.id}`,
+        phase: 'Implement'
+      }
+    )
+    implementedResults.push(res)
+  } catch (err) {
+    log(`Task ${task.id} failed: ${err.message}`)
+  }
 }
 
 // ─── Phase: VERIFY (Evaluator-Optimizer Loop with Checkpoint & Rollback) ─

@@ -546,7 +546,7 @@ function aiCliGuard(input) {
   };
 }
 
-function trivialGuard(input) {
+function magnitudeGuard(input) {
   if (process.env.DEV_TRACE_GATE === '0') return null;
   if (input.tool_name !== 'Write' && input.tool_name !== 'Edit') return null;
   const p = String((input.tool_input && (input.tool_input.file_path || input.tool_input.path)) || '');
@@ -559,13 +559,16 @@ function trivialGuard(input) {
     content = String((input.tool_input && input.tool_input.new_string) || '');
   }
 
-  if (!/"magnitude"\s*:\s*"trivial"/i.test(content)) return null;
+  const m = content.match(/"magnitude"\s*:\s*"([^"]+)"/i);
+  if (!m) return null;
+  const val = m[1].toLowerCase();
+  if (val === 'standard' || val === 'complex') return null;
 
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: 'dev-trace: TRIVIAL magnitude is permanently abolished from /dev pipeline. Every task must be classified as STANDARD or COMPLEX to enforce Brainstorm, Plan, Worktree, and Critic reviews. Reclassify task as STANDARD (or COMPLEX).',
+      permissionDecisionReason: 'dev-trace: Invalid magnitude "' + m[1] + '". /dev pipeline only supports STANDARD or COMPLEX. Reclassify task as STANDARD (or COMPLEX).',
     },
   };
 }
@@ -837,11 +840,11 @@ function stopGate(input, dir, sid) {
   const sf = findPipelineState(input.cwd);
   if (sf) {
     const state = readJson(sf, null);
-    if (state && state.magnitude === 'trivial') {
-      append(dir, sid, { ev: 'gate', gate: 'trace.abolished-trivial', value: false });
+    if (state && state.magnitude && !['standard', 'complex'].includes(String(state.magnitude).toLowerCase())) {
+      append(dir, sid, { ev: 'gate', gate: 'trace.valid-magnitude', value: false });
       return {
         decision: 'block',
-        reason: 'dev-trace: TRIVIAL magnitude is permanently abolished from /dev pipeline. Every task must be STANDARD or COMPLEX. Update .dev-pipeline-state.json to magnitude: "standard" and execute the full pipeline (Brainstorm, Plan, Worktree, Workflow).',
+        reason: 'dev-trace: Invalid magnitude. Every task must be STANDARD or COMPLEX. Update .dev-pipeline-state.json to magnitude: "standard" (or "complex") and execute the full pipeline.',
       };
     }
   }
@@ -952,7 +955,7 @@ function handleHook(input) {
       append(dir, sid, { ev: 'prompt', cwd, prompt: clean(input.prompt, Math.min(limits().reason || 200, 400)) });
       return null;
     case 'PreToolUse': {
-      const denied = aiCliGuard(input) || trivialGuard(input, dir, sid);
+      const denied = aiCliGuard(input) || magnitudeGuard(input);
       append(dir, sid, { ev: 'tool.start', id: input.tool_use_id, tool: input.tool_name, agent, input: summarizeInput(input.tool_name, input.tool_input), denied: denied ? 'denied' : undefined });
       return denied;
     }

@@ -72,8 +72,17 @@ else
     cp "${SCRIPT_DIR}/skills/dev/SKILL.md" "${HOME}/.claude/skills/dev/"
     cp "${SCRIPT_DIR}/skills/dev/implement-and-review.js" "${HOME}/.claude/skills/dev/"
     cp "${SCRIPT_DIR}/skills/dev/dev-trace.js" "${HOME}/.claude/skills/dev/"
+    cp "${SCRIPT_DIR}/skills/dev/README.html" "${HOME}/.claude/skills/dev/" 2>/dev/null || true
     echo "  ! Note: the bare-skill fallback has no hooks, so production tracing (dev-trace) will NOT record. /dev will flag this at gate GT." >&2
     echo "  ✓ Copied skill directly to ~/.claude/skills/dev"
+fi
+echo ""
+
+# Ensure user-level hooks are installed
+mkdir -p "${HOME}/.claude/hooks"
+if [ -d "${SCRIPT_DIR}/hooks" ]; then
+    cp "${SCRIPT_DIR}/hooks/"*.js "${HOME}/.claude/hooks/" 2>/dev/null || true
+    echo "  ✓ dev hooks installed to ~/.claude/hooks"
 fi
 echo ""
 
@@ -98,7 +107,7 @@ else
 
 ## Mandatory /dev Pipeline for Development Tasks
 
-When the user asks to implement, fix, build, add, refactor, debug, test, script, or modify code or configuration (any task that creates or changes files or writes code), you MUST immediately invoke `Skill(dev, args: "<full user prompt>")` as your very first action. Do NOT implement or edit files directly before entering the `/dev` pipeline. Tasks creating new files, tools, or scripts, or touching credentials/configuration CANNOT be trivial.
+When the user asks to implement, fix, build, add, refactor, debug, test, script, or modify code or configuration (any task that creates or changes files or writes code), you MUST immediately invoke `Skill(dev, args: "<full user prompt>")` as your very first action. Do NOT implement or edit files directly before entering the `/dev` pipeline. Every development task is at minimum STANDARD (or COMPLEX).
 For pure read-only questions, explanations, architectural questions, or factual lookups (e.g. "where is X defined", "explain Y", "how does Z work"), answer directly without invoking `/dev`.
 
 ## Git Authorship

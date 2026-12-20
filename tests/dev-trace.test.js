@@ -145,7 +145,7 @@ test('Stop blocks when code files were modified in Phase 5+ without running veri
   assert.strictEqual(hook(sb, 'Stop', { stop_hook_active: false }), null, 'stop passes after verification');
 });
 
-test('TRIVIAL magnitude is permanently abolished and blocked by PreToolUse and Stop', () => {
+test('unsupported magnitude is blocked by PreToolUse and Stop', () => {
   const sb = sandbox();
   const sf = path.join(sb.repo, '.dev-pipeline-state.json');
 
@@ -154,18 +154,18 @@ test('TRIVIAL magnitude is permanently abolished and blocked by PreToolUse and S
   const deny = hook(sb, 'PreToolUse', {
     tool_name: 'Write',
     tool_use_id: 'w_triv',
-    tool_input: { file_path: sf, content: JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }) },
+    tool_input: { file_path: sf, content: JSON.stringify({ task: 'fix typo', magnitude: 'other', currentPhase: 0 }) },
   });
-  assert.ok(deny, 'expected PreToolUse denial for trivial magnitude');
+  assert.ok(deny, 'expected PreToolUse denial for unsupported magnitude');
   assert.strictEqual(deny.hookSpecificOutput.permissionDecision, 'deny');
-  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /permanently abolished/);
+  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /Invalid magnitude/);
 
   // Stop gate block
-  fs.writeFileSync(sf, JSON.stringify({ task: 'fix typo', magnitude: 'trivial', currentPhase: 0 }));
+  fs.writeFileSync(sf, JSON.stringify({ task: 'fix typo', magnitude: 'other', currentPhase: 0 }));
   const stopBlock = hook(sb, 'Stop', { stop_hook_active: false });
-  assert.ok(stopBlock, 'expected Stop block for trivial magnitude');
+  assert.ok(stopBlock, 'expected Stop block for unsupported magnitude');
   assert.strictEqual(stopBlock.decision, 'block');
-  assert.match(stopBlock.reason, /permanently abolished/);
+  assert.match(stopBlock.reason, /Invalid magnitude/);
 });
 
 test('no block outside an active /dev pipeline, nor for non-verification commands', () => {

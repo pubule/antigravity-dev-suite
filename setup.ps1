@@ -103,8 +103,19 @@ if (-not $installSuccess) {
     Copy-Item -Path (Join-Path $scriptDir "skills\dev\SKILL.md") -Destination $devSkillTarget -Force
     Copy-Item -Path (Join-Path $scriptDir "skills\dev\implement-and-review.js") -Destination $devSkillTarget -Force
     Copy-Item -Path (Join-Path $scriptDir "skills\dev\dev-trace.js") -Destination $devSkillTarget -Force
+    Copy-Item -Path (Join-Path $scriptDir "skills\dev\README.html") -Destination $devSkillTarget -Force -ErrorAction SilentlyContinue
     Write-Warning "The bare-skill fallback has no hooks, so production tracing (dev-trace) will NOT record. /dev will flag this at gate GT."
     Write-Host "  ✓ Copied skill directly to $devSkillTarget" -ForegroundColor Green
+}
+Write-Host ""
+
+# Ensure user-level hooks are installed
+$hooksTarget = Join-Path $claudeHome "hooks"
+if (-not (Test-Path $hooksTarget)) { New-Item -ItemType Directory -Path $hooksTarget -Force | Out-Null }
+$localHooks = Join-Path $scriptDir "hooks"
+if (Test-Path $localHooks) {
+    Copy-Item -Path "$localHooks\*.js" -Destination $hooksTarget -Force
+    Write-Host "  ✓ dev hooks installed to $hooksTarget" -ForegroundColor Green
 }
 Write-Host ""
 
@@ -126,7 +137,7 @@ $claudeMdContent = @"
 
 ## Mandatory /dev Pipeline for Development Tasks
 
-When the user asks to implement, fix, build, add, refactor, debug, test, script, or modify code or configuration (any task that creates or changes files or writes code), you MUST immediately invoke `Skill(dev, args: "<full user prompt>")` as your very first action. Do NOT implement or edit files directly before entering the `/dev` pipeline. Tasks creating new files, tools, or scripts, or touching credentials/configuration CANNOT be trivial.
+When the user asks to implement, fix, build, add, refactor, debug, test, script, or modify code or configuration (any task that creates or changes files or writes code), you MUST immediately invoke `Skill(dev, args: "<full user prompt>")` as your very first action. Do NOT implement or edit files directly before entering the `/dev` pipeline. Every development task is at minimum STANDARD (or COMPLEX).
 For pure read-only questions, explanations, architectural questions, or factual lookups (e.g. "where is X defined", "explain Y", "how does Z work"), answer directly without invoking `/dev`.
 
 ## Git Authorship
