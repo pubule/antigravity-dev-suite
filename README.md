@@ -43,7 +43,7 @@ Setup scripts verify prerequisites, install required dependencies (`superpowers`
 ### macOS / Linux
 ```bash
 git clone <REPO_URL>
-cd antigravity-dev-suite
+cd dev-skill
 chmod +x setup.sh
 ./setup.sh
 ```
@@ -51,7 +51,7 @@ chmod +x setup.sh
 ### Windows (PowerShell)
 ```powershell
 git clone <REPO_URL>
-cd antigravity-dev-suite
+cd dev-skill
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
@@ -70,6 +70,7 @@ The setup script automatically wires together:
 | Dependency | Type | Role in Pipeline |
 |---|---|---|
 | `superpowers@claude-plugins-official` | Claude Code Plugin | Brainstorming, plan generation, git worktree management, branch finalization |
+| `maestro@maestro-orchestrator` | Claude Code Plugin | Multi-agent specialized roles, structured review (`review-code`), a11y & perf audits |
 | `security-audit` | Claude Code Skill | Cloudflare SAST security audit (Phase 8.5) |
 | `dev` | Plugin / Skill | SDLC pipeline orchestrator, handoff detector hook, parallel workflow execution |
 

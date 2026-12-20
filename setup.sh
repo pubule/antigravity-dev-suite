@@ -7,7 +7,7 @@ echo "=== Setup /dev SDLC Pipeline Suite ==="
 echo ""
 
 # 1. Check prerequisites
-echo "[1/3] Checking prerequisites..."
+echo "[1/4] Checking prerequisites..."
 
 if ! command -v git >/dev/null 2>&1; then
     echo "ERROR: 'git' is not installed or not in PATH." >&2
@@ -31,16 +31,38 @@ echo "  ✓ claude CLI detected"
 echo ""
 
 # 2. Install superpowers plugin
-echo "[2/3] Installing dependency: superpowers plugin..."
+echo "[2/4] Installing dependency: superpowers plugin..."
 if claude plugin install superpowers@claude-plugins-official --scope user; then
     echo "  ✓ superpowers plugin installed"
+elif [ -d "${SCRIPT_DIR}/proxy-llm-setup/plugins/superpowers" ]; then
+    claude plugin install "${SCRIPT_DIR}/proxy-llm-setup/plugins/superpowers" --scope user 2>/dev/null || true
+    echo "  ✓ superpowers plugin installed from local bundle"
 else
     echo "  ! Warning: could not install superpowers automatically. Verify marketplace access." >&2
 fi
 echo ""
 
-# 3. Install dev plugin
-echo "[3/3] Installing dev plugin..."
+# 3. Install maestro plugin
+echo "[3/4] Installing dependency: maestro plugin..."
+claude plugin marketplace add https://github.com/josstei/maestro-orchestrate.git 2>/dev/null || true
+if claude plugin install maestro@maestro-orchestrator --scope user 2>/dev/null; then
+    echo "  ✓ maestro plugin installed"
+elif [ -d "${SCRIPT_DIR}/proxy-llm-setup/plugins/maestro" ]; then
+    claude plugin install "${SCRIPT_DIR}/proxy-llm-setup/plugins/maestro" --scope user 2>/dev/null || true
+    echo "  ✓ maestro plugin installed from local bundle"
+else
+    echo "  ! Warning: could not install maestro automatically. Verify marketplace access." >&2
+fi
+echo ""
+
+# 4. Install dev plugin and security-audit skill
+echo "[4/4] Installing dev plugin..."
+mkdir -p "${HOME}/.claude/skills/security-audit"
+if [ -d "${SCRIPT_DIR}/proxy-llm-setup/skills/security-audit" ]; then
+    cp -r "${SCRIPT_DIR}/proxy-llm-setup/skills/security-audit/"* "${HOME}/.claude/skills/security-audit/"
+    echo "  ✓ security-audit skill installed"
+fi
+
 claude plugin marketplace add "${SCRIPT_DIR}" 2>/dev/null || true
 if claude plugin install dev@dev-pipeline --scope user; then
     echo "  ✓ dev plugin installed from ${SCRIPT_DIR}"
