@@ -227,14 +227,14 @@
   <summary>Phase 1: Brainstorm <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Skill:</strong> <code>superpowers:brainstorming</code></p>
-    <p>Explores project context, asks clarifying questions one at a time, proposes 2-3 approaches with trade-offs, presents design for user approval. If HAS_CONFIG, mandates §Profile-Oriented Configuration Design (zero hardcoded prompts/endpoints). Saves design doc to <code>docs/superpowers/specs/</code>.</p>
+    <p>Explores project context, asks clarifying questions one at a time, proposes 2-3 approaches with trade-offs, presents design for user approval. If HAS_CONFIG, mandates §Profile-Oriented Configuration Design. If HAS_CREDENTIALS, mandates §Credential Isolation &amp; Secret Storage Design. Saves design doc to <code>docs/superpowers/specs/</code>.</p>
   </div>
 </details>
 
 <details>
   <summary>Phase 2: Design Review <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p>Single independent Challenger Agent pressure-tests the design for edge cases, performance cliffs, and soundness gaps. If HAS_CONFIG, verifies profile-oriented configuration. GO &rarr; proceed to Plan. NO-GO &rarr; refine spec with brainstorming.</p>
+    <p>Single independent Challenger Agent pressure-tests the design for edge cases, performance cliffs, and soundness gaps. If HAS_CONFIG, verifies profile configuration. If HAS_CREDENTIALS, verifies secret file isolation and .gitignore. GO &rarr; proceed to Plan. NO-GO &rarr; refine spec with brainstorming.</p>
   </div>
 </details>
 
@@ -242,7 +242,7 @@
   <summary>Phase 3: Write Plan <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Skill:</strong> <code>superpowers:writing-plans</code></p>
-    <p>Maps file structure, defines bite-sized tasks with TDD steps. If HAS_CONFIG, includes Configuration &amp; Profiles task group before feature logic. Saves to <code>docs/superpowers/plans/</code>.</p>
+    <p>Maps file structure, defines bite-sized tasks with TDD steps. If HAS_CONFIG, includes Configuration &amp; Profiles task group. If HAS_CREDENTIALS, includes Credentials &amp; Secrets Isolation task group. Saves to <code>docs/superpowers/plans/</code>.</p>
   </div>
 </details>
 
@@ -287,6 +287,7 @@
       <li>If IS_GREENFIELD (Gate G8.5b): Resilience &amp; Observability checklist passed (timeouts, boundaries, correlation IDs).</li>
       <li>If IS_AGENTIC (Gate G8.5c): Agent Tracing verified with real run spans.</li>
       <li>If HAS_CONFIG (Gate G8.5d): Profile-Oriented Configuration checklist passed (zero hardcoded prompts/endpoints; configuration exposed via profiles).</li>
+      <li>If HAS_CREDENTIALS (Gate G8.5e): Credential Isolation checklist passed (dedicated gitignored credentials file, zero secrets in profile config/code).</li>
     </ul>
   </div>
 </details>

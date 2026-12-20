@@ -20,6 +20,7 @@ Includes interactive visual documentation: see [`README.html`](./README.html).
   - **Gate G8.5b:** Resilience & Observability Strategy verification for greenfield code.
   - **Gate G8.5c:** Agent Tracing checklist for code that calls an LLM or runs a tool-calling loop (IS_AGENTIC).
   - **Gate G8.5d:** Profile-Oriented Configuration checklist for configurable apps/tools (HAS_CONFIG).
+  - **Gate G8.5e:** Credential Isolation checklist for sensitive tokens, passwords, and secrets (HAS_CREDENTIALS).
   - **Gate G8.6:** UI Quality Gate for frontend code (detect CLI scan).
   - **Gate GT:** Production tracing must be recording before Phase 1 (only the user can waive it).
 - **Production Tracing (`dev-trace`):** every session records tool calls, reasoning steps, latency and failures through hooks, so a bad run is diagnosed from evidence instead of guessed. See [Production Tracing](#-production-tracing).

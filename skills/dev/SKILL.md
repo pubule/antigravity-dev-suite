@@ -19,7 +19,7 @@ Single source of truth. Derive all skip/run decisions from this table.
 | 3. Plan | `superpowers:writing-plans` | skip | run | run |
 | 4. Worktree | `superpowers:using-git-worktrees` | skip | run | run |
 | 5-8. Implement+Verify+Review+Critic | `Workflow(implement-and-review.js)` — Anthropic Evaluator-Optimizer loop | run (direct, test oracle) | run (workflow) | run (workflow) |
-| 8.5. Deterministic Oracle Gate | Hard Test Suite + Linter/Typecheck Oracle + Resilience if GREENFIELD + Profile Config if HAS_CONFIG | run | run | run |
+| 8.5. Deterministic Oracle Gate | Hard Test Suite + Linter/Typecheck Oracle + Resilience if GREENFIELD + Profile Config if HAS_CONFIG + Secret Isolation if HAS_CREDENTIALS | run | run | run |
 | 8.6. UI Quality Gate | `detect` CLI (if HAS_FRONTEND) | skip | run (if HAS_FRONTEND) | run (if HAS_FRONTEND) |
 | 9. Ship Gate | Automated (verified by Phase 8.5 + Critic) | skip | skip | skip |
 | 10. Docs | — | run | run | run |
@@ -42,6 +42,7 @@ Do NOT proceed to the next phase until the current phase is complete. Before ent
 | G8.5b | IS_GREENFIELD: Resilience & Observability checklist passed (no CRITICAL gaps in error handling / logging) | Phase 8.6 / Phase 10 |
 | G8.5c | IS_AGENTIC: Agent Tracing checklist passed for the items the user chose (every LLM call, tool call, decision step and failure of the code being built emits a trace span) | Phase 8.6 / Phase 10 |
 | G8.5d | HAS_CONFIG: Profile-Oriented Configuration checklist passed (no hardcoded prompts, endpoints, or parametric elements; configuration exposed via profiles) | Phase 8.6 / Phase 10 |
+| G8.5e | HAS_CREDENTIALS: Credential Isolation checklist passed (dedicated gitignored credentials file, zero secrets in profile config/code) | Phase 8.6 / Phase 10 |
 | G8.6 | STANDARD+ with HAS_FRONTEND: UI Quality Gate passed (detect CLI clean) | Phase 10 (Docs) |
 
 If a gate check fails, STOP and execute the missing phase. Do NOT skip it.
@@ -69,6 +70,7 @@ BEFORE entering Phase N:
    - G8.5b: if N >= 8.6 && IS_GREENFIELD → state.observabilityGate.passed must be true
    - G8.5c: if N >= 8.6 && IS_AGENTIC → state.agentTraceGate.passed must be true
    - G8.5d: if N >= 8.6 && HAS_CONFIG → state.configProfileGate.passed must be true
+   - G8.5e: if N >= 8.6 && HAS_CREDENTIALS → state.credentialsGate.passed must be true
    - G8.6: if N >= 10 && HAS_FRONTEND → state.uiQualityGate.passed must be true
 4. WRITE to state file: { currentPhase: N, enteredAt: <now> }
 5. ANNOUNCE to user: "▶ Phase N: [name] — prerequisites verified ✓"
@@ -120,6 +122,7 @@ These are the EXACT rationalizations that cause phase skipping. If you catch you
 | "I'll just hardcode the prompt/endpoint for now" | Never hardcode prompts, models or endpoints. HAS_CONFIG mandates profile-oriented config. |
 | "A single flat config is enough, profiles are overkill" | Profile-oriented config is mandatory for configurable apps/tools so contexts can switch cleanly. |
 | "I replaced the pattern in the files I edited, that's enough" | Never assume a replacement or removal is complete without proof. Run an exhaustive repo-wide grep to verify zero remaining occurrences before claiming completion. |
+| "I'll put the API token/password in config.yaml for now" | Secrets must NEVER live in general configuration. HAS_CREDENTIALS mandates a dedicated, gitignored credentials file. |
 
 ---
 
@@ -171,6 +174,21 @@ Grep the diff for SDK imports and for these CLI names in `spawn`/`exec`/`subproc
 - **Phase 2 (Design Review)**: Challenger MUST verify that configurable surfaces are properly profile-oriented and not hardcoded.
 - **Phase 3 (Plan)**: Plan MUST contain a **Configuration & Profiles** task group: loader, schema validation, profile selection, and tests before feature logic.
 - **Phase 8.5 (Deterministic Oracle Gate)**: Runs the **Profile-Oriented Configuration checklist** as a blocking sub-gate (G8.5d).
+
+**HAS_CREDENTIALS trigger (by sensitive auth / secret elements):** set when the task builds, modifies, or integrates authentication or authorization credentials:
+- API tokens, keys, secret keys, or bearer tokens
+- Usernames, passwords, basic auth, or connection credentials
+- Private certificates, SSH keys, encryption keys, or HMAC secrets
+- OAuth client secrets, webhook secrets, or database passwords.
+
+**When HAS_CREDENTIALS (MANDATORY SECURITY & ARCHITECTURAL RULE):**
+- **Strict Isolation**: Credentials must NEVER be mixed into general application configuration (such as `config.yaml` or profile definitions) and must NEVER be embedded in code.
+- **Dedicated Credentials File**: A dedicated file for secrets (e.g., `.env`, `credentials.yaml`, `~/.config/<tool>/credentials.json`) MUST be created and used exclusively for sensitive credentials.
+- **Mandatory Gitignore**: The dedicated credentials file MUST be added to `.gitignore`. An example template (e.g., `.env.example`, `credentials.example.yaml`) with dummy values MUST be committed to guide setup.
+- **Phase 1 (Brainstorm)**: Design doc MUST include a **§Credential Isolation & Secret Storage Design** section specifying the secret file location, format, `.gitignore` entry, and loader mechanism.
+- **Phase 2 (Design Review)**: Challenger MUST verify that secrets are completely isolated from general configuration and cannot leak into git.
+- **Phase 3 (Plan)**: Plan MUST contain a **Credentials & Secrets Isolation** task group (.gitignore update, example template creation, secure loader, fail-fast startup checks, and missing-credential tests).
+- **Phase 8.5 (Deterministic Oracle Gate)**: Runs the **Credential Isolation checklist** as a blocking sub-gate (G8.5e).
 
 Not greenfield (edits inside an existing unit with an established error/log convention): follow the existing convention, no extra gate. If the existing convention is *absent*, say so and treat the change as greenfield for the touched surface.
 
@@ -271,6 +289,7 @@ Compare the recorded task against the user's current request. "Same task" includ
    - **IS_GREENFIELD + TRIVIAL is a contradiction.** A new tool/app/module is never trivial. Escalate to STANDARD (upward reclassification is the default) and say why. If the user insists on TRIVIAL, keep the flag: the trivial path still owes the proportional Error & Logging proposal (§Resilience & Observability Design, minimal subset) inline before implementing, and G8.5b still applies.
 2c. **Set `IS_AGENTIC`** (see §IS_AGENTIC trigger). Announce it: "🔭 Agentic code detected — this tool will call an AI. I'll ask you how much of its reasoning, metrics and tracing you want to be able to inspect." Store in state as `isAgentic`. IS_AGENTIC implies IS_GREENFIELD for the touched surface. If magnitude is TRIVIAL, ask the AI Observability Proposal right here, before step 3.
 2d. **Set `HAS_CONFIG`** (see §HAS_CONFIG trigger). Announce it: "⚙️ Configurable surface detected — prompts, endpoints, and parameters will be exposed via profile-oriented configuration (gate G8.5d)." Store in state as `hasConfig`.
+2e. **Set `HAS_CREDENTIALS`** (see §HAS_CREDENTIALS trigger). Announce it: "🔐 Credential surface detected — secrets must be stored in a dedicated, gitignored credentials file (gate G8.5e)." Store in state as `hasCredentials`.
 3. Show classification + active phases + advisory cost estimate (~2K trivial / ~25K–35K standard / ~70K–90K complex). Token estimates are advisory only — Claude Code has no runtime token counter.
 4. Ask user: proceed / override magnitude / abort.
 5. Create TaskCreate entries for active phases.
@@ -286,13 +305,15 @@ Compare the recorded task against the user's current request. "Same task" includ
   "isGreenfield": <true|false>,
   "isAgentic": <true|false>,
   "hasConfig": <true|false>,
+  "hasCredentials": <true|false>,
   "tracing": { "active": <true|false>, "session": "<session id>", "dir": "<trace dir>" },
   "gates": {},
   "deterministicGate": null,
   "observabilityGate": null,
   "uiQualityGate": null,
   "agentTraceGate": null,
-  "configProfileGate": null
+  "configProfileGate": null,
+  "credentialsGate": null
 }
 ```
 **If this file is not written, the pipeline has NOT started. Do NOT proceed to any phase.**
@@ -317,7 +338,9 @@ Compare the recorded task against the user's current request. "Same task" includ
 
 **Configurable features (HAS_CONFIG) — MANDATORY:** the design doc MUST contain a **Profile-Oriented Configuration Strategy** section, presented to the user as an explicit proposal before Phase 1 exits. See §Profile-Oriented Configuration Design.
 
-**Exit:** User approved design. Design doc saved to `docs/superpowers/specs/`. If IS_GREENFIELD: design doc contains an approved Error & Logging Strategy section. If HAS_CONFIG: design doc contains an approved Profile-Oriented Configuration Strategy section.
+**Credential-bearing features (HAS_CREDENTIALS) — MANDATORY:** the design doc MUST contain a **Credential Isolation & Secret Storage Strategy** section, presented to the user as an explicit proposal before Phase 1 exits. See §Credential Isolation & Secret Storage Design.
+
+**Exit:** User approved design. Design doc saved to `docs/superpowers/specs/`. If IS_GREENFIELD: design doc contains an approved Error & Logging Strategy section. If HAS_CONFIG: design doc contains an approved Profile-Oriented Configuration Strategy section. If HAS_CREDENTIALS: design doc contains an approved Credential Isolation & Secret Storage Strategy section.
 **Completion:** Update `.dev-pipeline-state.json`: add `1` to `completedPhases`. Announce: "✅ Phase 1: Brainstorm complete. Design doc saved. Next: Phase 2 or 3."
 
 ### Resilience & Observability Design (IS_GREENFIELD)
@@ -432,6 +455,25 @@ profiles:
 **3. Proposal in Phase 1**
 Present the proposed configuration file format (YAML/JSON/TOML or UI section), the list of configurable elements, and initial recommended profiles to the user for confirmation.
 
+### Credential Isolation & Secret Storage Design (HAS_CREDENTIALS)
+
+When an app, tool, CLI, or service requires credentials (API tokens, passwords, usernames, private keys, client secrets), mixing them into general application configuration or committing them to source control is a severe security defect. The design MUST isolate credentials into a dedicated, gitignored secrets file.
+
+**1. Dedicated Credentials File**
+- Choose a standard format: `.env` (dotenv), `credentials.yaml`, or user config store (e.g. `~/.config/<tool>/credentials.json`).
+- Isolate all sensitive keys: API keys, authentication tokens, basic auth credentials, passwords, private certificates, webhook secrets.
+
+**2. Strict Separation from General Configuration**
+- Secrets must **NEVER** reside inside the general profile configuration (`config.yaml`).
+- Profile configurations may only reference secret names (e.g., `api_key_env: "MY_API_KEY"`) or load them via the dedicated credential manager.
+
+**3. Mandatory Gitignore & Example Template**
+- The credentials file MUST be listed in `.gitignore` before any implementation code is run.
+- An example template file (e.g. `.env.example`, `credentials.example.yaml`) containing empty or dummy placeholder values MUST be created and committed to guide configuration without leaking real credentials.
+
+**4. Fail-Fast Startup Validation**
+- Credentials must be validated at application/tool startup. Missing or empty required credentials must produce an immediate, clear error message detailing which key is missing and how to configure it, rather than failing deep inside an API call.
+
 ## Phase 2: Design Review (complex only)
 
 **GATE G1 — This phase is MANDATORY for COMPLEX magnitude. Do NOT skip it.**
@@ -439,6 +481,7 @@ Present the proposed configuration file format (YAML/JSON/TOML or UI section), t
 Adversarially challenge the design for implementation-readiness (soundness, completeness, scope, risk) using a single targeted Challenger review.
 - Dispatch 1 independent reviewer focused on edge cases, race conditions, performance boundaries, and architectural patterns.
 - If HAS_CONFIG: Challenger MUST verify that configurable surfaces (prompts, endpoints, models, parameters) are cleanly exposed via profile-oriented configuration instead of hardcoded strings.
+- If HAS_CREDENTIALS: Challenger MUST verify that sensitive secrets (tokens, users, passwords) are isolated into a dedicated credentials file, excluded from general profile configs, and covered by `.gitignore`.
 - **GO** → Phase 3. **NO-GO** → Refine spec with brainstorming, re-check.
 **Completion:** Update `.dev-pipeline-state.json`: add `2` to `completedPhases`, set `gates.designReviewGO: true`. Announce: "✅ Phase 2: Design Review complete. Verdict: GO. Next: Phase 3."
 
@@ -457,6 +500,8 @@ Adversarially challenge the design for implementation-readiness (soundness, comp
 
 **If HAS_CONFIG:** the plan MUST contain a **Configuration & Profiles** task group (config file schema/loader, profile inheritance resolution, `--profile` flag / env var binding, and unit tests asserting profile switching and fallback before implementing core business logic). A plan without this group does not pass Gate G2.
 
+**If HAS_CREDENTIALS:** the plan MUST contain a **Credentials & Secrets Isolation** task group (.gitignore entry, example template creation, secure loader, fail-fast startup checks, and unit tests asserting missing credential handling before implementing core business logic). A plan without this group does not pass Gate G2.
+
 **Exit:** Plan saved to `docs/superpowers/plans/` AND Acceptance Criteria confirmed by user (`state.gates.acceptanceCriteriaApproved == true`).
 **Completion:** Update `.dev-pipeline-state.json`: add `3` to `completedPhases`, set `planFile: "<path>"`, `gates.acceptanceCriteriaApproved: true`. Announce: "✅ Phase 3: Plan complete. Plan and Acceptance Criteria confirmed. Next: Phase 4."
 
@@ -471,7 +516,7 @@ Adversarially challenge the design for implementation-readiness (soundness, comp
 ### TRIVIAL path (no workflow)
 
 1. Capture rollback SHA → store in `.dev-pipeline-state.json`.
-2. Implement the change directly (no plan, no subagents). If the change makes the code call an AI (SDK or headless CLI), stop first and ask the AI Observability Proposal (gate GA) — the Stop hook blocks until the answer is recorded. If HAS_CONFIG, ensure prompts, endpoints, and parameters are exposed via profile configuration rather than hardcoded.
+2. Implement the change directly (no plan, no subagents). If the change makes the code call an AI (SDK or headless CLI), stop first and ask the AI Observability Proposal (gate GA) — the Stop hook blocks until the answer is recorded. If HAS_CONFIG, ensure prompts, endpoints, and parameters are exposed via profile configuration rather than hardcoded. If HAS_CREDENTIALS, isolate all secrets into a dedicated credentials file and verify it is gitignored.
 3. Run verification: full test suite or build fallback. On failure: **diagnose from evidence** — read the verbatim error (`dev-trace.js failures` shows it with the reasoning that led to the call), state the root cause, fix, then re-run the SAME command until green. The Stop hook blocks once if a failed verification command was never re-run green.
 4. Security audit (conditional): if changed files match HAS_FRONTEND or HAS_API, run Cloudflare SAST audit via `Skill(security-audit)` on changed files. Fix HIGH+ findings before proceeding.
 **Exit:** Change implemented, tests/build passing, security checked (if applicable).
@@ -606,17 +651,37 @@ Update state:
 
 Gate G8.5d passes when zero CRITICAL remain and every WARNING is fixed or explicitly waived by the user.
 
-### Step 5: Remediation
+### Step 5: Credential Isolation checklist (HAS_CREDENTIALS — blocking, gate G8.5e)
+
+Verify the implemented code against §Credential Isolation & Secret Storage Design. Read the actual configuration, credentials template, `.gitignore`, and source files. Classify each gap:
+
+| Gap | Severity |
+|---|---|
+| Hardcoded API token, password, secret key, or credential string in business logic | CRITICAL |
+| Credentials (tokens, users, passwords) stored directly inside the general profile configuration (`config.yaml`) | CRITICAL |
+| Dedicated credentials file tracked by git / missing from `.gitignore` | CRITICAL |
+| Missing example credentials template (`.env.example` / `credentials.example.*`) | WARNING |
+| Lack of startup credential validation (missing fail-fast check when required keys are empty) | WARNING |
+| No automated test asserting application behavior when credentials are missing or invalid | WARNING |
+
+Update state:
+```json
+{ "credentialsGate": { "critical": 0, "warnings": { "fixed": 0, "waived": 0 }, "passed": true } }
+```
+
+Gate G8.5e passes when zero CRITICAL remain and every WARNING is fixed or explicitly waived by the user.
+
+### Step 6: Remediation
 
 - **CRITICAL findings:** Fix ALL before proceeding. Max 3 remediation cycles (fix → re-check → fix).
 - **WARNING findings:** Fix unless user explicitly waives. List waived items in pipeline state.
 - **INFO findings:** Report to user, no blocking.
 - After fixes: re-run verification (test suite) to ensure fixes don't break anything.
 
-### Step 6: Gate check
+### Step 7: Gate check
 
 Gate G8.5 passes when: tests exit 0, linter/compiler exit 0, git status clean.
-Gate G8.5b (IS_GREENFIELD only) passes per Step 2. Gate G8.5c (IS_AGENTIC only) passes per Step 3. Gate G8.5d (HAS_CONFIG only) passes per Step 4. All applicable gates must pass to leave Phase 8.5.
+Gate G8.5b (IS_GREENFIELD only) passes per Step 2. Gate G8.5c (IS_AGENTIC only) passes per Step 3. Gate G8.5d (HAS_CONFIG only) passes per Step 4. Gate G8.5e (HAS_CREDENTIALS only) passes per Step 5. All applicable gates must pass to leave Phase 8.5.
 
 Update `.dev-pipeline-state.json` with:
 ```json
@@ -753,7 +818,7 @@ This protocol lives inside `implement-and-review.js`:
 
 ## State & Rollback
 
-**Pipeline state** persisted to `.dev-pipeline-state.json` after every phase completion, reclassification, and remediation cycle. Fields: task, magnitude, isGreenfield, isAgentic, hasConfig, tracing, currentPhase, completedPhases, rollbackSHA, remediationCounts, designDoc, planDoc, worktreePath, startedAt, deterministicGate, observabilityGate, uiQualityGate, agentTraceGate, configProfileGate, knowledgeQuiz.
+**Pipeline state** persisted to `.dev-pipeline-state.json` after every phase completion, reclassification, and remediation cycle. Fields: task, magnitude, isGreenfield, isAgentic, hasConfig, hasCredentials, tracing, currentPhase, completedPhases, rollbackSHA, remediationCounts, designDoc, planDoc, worktreePath, startedAt, deterministicGate, observabilityGate, uiQualityGate, agentTraceGate, configProfileGate, credentialsGate, knowledgeQuiz.
 
 Resume detection is **Phase 0 Step 0a** — see there for the full lookup order and reconciliation table. Delete the state file at Phase 11 completion or user abort; keep `HANDOFF.md`.
 
@@ -818,7 +883,7 @@ condition — how we know it's done. Not a phase list.>
 ## Where we are
 Phase <N>: <name> — <one line on what is in flight right now>
 Completed: <list>  |  Remaining: <list>
-Gates: designReview=<GO/–> deterministicGate=<pass/–> criticApproved=<pass/–> observability=<pass/n-a> agentTrace=<pass/n-a> configProfile=<pass/n-a> ui=<pass/–> tracing=<on/waived>
+Gates: designReview=<GO/–> deterministicGate=<pass/–> criticApproved=<pass/–> observability=<pass/n-a> agentTrace=<pass/n-a> configProfile=<pass/n-a> credentials=<pass/n-a> ui=<pass/–> tracing=<on/waived>
 
 ## Next step
 1. <the single next concrete action, specific enough to execute cold>
