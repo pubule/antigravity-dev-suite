@@ -394,7 +394,8 @@ Be rigorous and cynical:
 2. If any requirement from the plan or original user request is missing, incomplete, or mocked, set isTaskFullySatisfied = false and list the blocking gap.
 3. Verify that requirements from the original user request are not omitted or distorted by plan drift.
 4. If the tool or application has configurable elements (prompts passed to models/CLIs, endpoints, ports, operational thresholds), verify they are exposed via a profile-oriented configuration file/section rather than hardcoded in source logic. Flag hardcoded prompts/endpoints as a blocking gap.
-5. Only set isTaskFullySatisfied = true if you would confidently ship this to production without human intervention.`
+5. If the requirement involves deleting, deprecating, or renaming a pattern, term, or dependency, verify with concrete grep proof that zero dangling occurrences remain in documentation, scripts, configs, and codebase.
+6. Only set isTaskFullySatisfied = true if you would confidently ship this to production without human intervention.`
 
   lastCriticVerdict = await tracedAgent(criticPrompt, {
     label: `task-critic-${criticCycle}`,

@@ -119,6 +119,7 @@ These are the EXACT rationalizations that cause phase skipping. If you catch you
 | "It's an LLM feature, the model output is the log" | Model output is not a trace. An agent you can't trace is an agent you'll debug by guessing (G8.5c). |
 | "I'll just hardcode the prompt/endpoint for now" | Never hardcode prompts, models or endpoints. HAS_CONFIG mandates profile-oriented config. |
 | "A single flat config is enough, profiles are overkill" | Profile-oriented config is mandatory for configurable apps/tools so contexts can switch cleanly. |
+| "I replaced the pattern in the files I edited, that's enough" | Never assume a replacement or removal is complete without proof. Run an exhaustive repo-wide grep to verify zero remaining occurrences before claiming completion. |
 
 ---
 
@@ -524,6 +525,7 @@ Run deterministic programmatic oracles (zero LLM-judge hallucination) to verify 
 1. **Full Test Suite:** Run the project's verified test command. Must exit `0` with zero test failures.
 2. **Project Native Linter & Typecheck:** Run project linter/compiler (`tsc --noEmit`, `eslint`, `ruff check`, `cargo check`, etc.). Must exit `0` with zero errors.
 3. **Working Tree Cleanliness:** `git status --porcelain` must contain no untracked or modified files outside the plan.
+4. **Exhaustive Sweep Oracle (Zero-Dangling Verification):** When a task removes, deprecates, or renames an entity, concept, or dependency, execute an exhaustive whole-tree search (`grep -rn "<target>" .`) to prove zero dangling references remain across code, configs, scripts, and documentation before passing Gate G8.5.
 
 If any command fails: fix immediately and re-run until clean. Do not rationalize failures as "warnings".
 
