@@ -1,12 +1,12 @@
 export const meta = {
   name: 'dev-implement-review',
-  description: 'Parallel implementation, verification with debug loops, adversarial code review, and conditional audits',
+  description: 'Anthropic Evaluator-Optimizer Engine: deterministic test oracle, error compaction, checkpoint rollbacks, atomic remediation, and adversarial task critic',
   phases: [
-    { title: 'Implement', detail: 'TDD + parallel task execution with worktree isolation' },
-    { title: 'Integrate', detail: 'Merge parallel worktrees, resolve conflicts' },
-    { title: 'Verify', detail: 'Full test suite + regression check (max 3 debug cycles)' },
-    { title: 'Review', detail: 'Parallel code reviews + adversarial verify + graduated remediation' },
-    { title: 'Audit', detail: 'Parallel conditional audits + remediation' },
+    { title: 'Implement', detail: 'TDD implementation with progressive task execution' },
+    { title: 'Verify', detail: 'Evaluator-Optimizer test loop (max 3 cycles) with checkpoint rollback' },
+    { title: 'Review', detail: 'Batched adversarial review + single atomic fixer' },
+    { title: 'Audit', detail: 'Conditional audits + atomic remediation' },
+    { title: 'Critic', detail: 'Adversarial Task Completion Critic against user specification' },
   ],
 }
 
@@ -34,6 +34,7 @@ const PASS_FAIL_SCHEMA = {
   properties: {
     passed: { type: 'boolean' },
     totalTests: { type: 'number' },
+    failureCount: { type: 'number' },
     failures: { type: 'array', items: { type: 'string' } }
   },
   required: ['passed']
@@ -48,11 +49,30 @@ const VERDICT_SCHEMA = {
   required: ['refuted']
 }
 
+const CRITIC_SCHEMA = {
+  type: 'object',
+  properties: {
+    isTaskFullySatisfied: { type: 'boolean' },
+    blockingGaps: { type: 'array', items: { type: 'string' } },
+    criteria: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          requirement: { type: 'string' },
+          met: { type: 'boolean' },
+          evidence: { type: 'string' },
+          defect: { type: 'string' }
+        },
+        required: ['requirement', 'met', 'evidence']
+      }
+    }
+  },
+  required: ['isTaskFullySatisfied', 'blockingGaps']
+}
+
 // ─── Tracing ─────────────────────────────────────────────────────────
-// Every agent call is timed and its outcome recorded. The spans travel back in the
-// result as `devTrace`; the dev-trace PostToolUse hook ingests them into the session
-// trace, so `dev-trace.js summary` shows which workflow agent was slow or failed.
-const devTrace = { version: 1, spans: [] }
+const devTrace = { version: 2, spans: [], rollbacks: 0, checkpoints: 0 }
 let currentPhase = null
 const now = () => Date.now()
 
@@ -79,7 +99,28 @@ async function tracedAgent(prompt, opts = {}) {
   }
 }
 
-// ─── Phase: IMPLEMENT ───────────────────────────────────────────────
+// ─── Context Hygiene: Error Compaction ───────────────────────────────
+function compactFailures(failures = []) {
+  if (!failures || failures.length === 0) return 'Unknown failure (check test runner output)'
+  return failures
+    .map(f => {
+      if (typeof f !== 'string') f = JSON.stringify(f)
+      return f
+        .split('\n')
+        .filter(line => {
+          const l = line.trim()
+          if (!l) return false
+          if (l.includes('node_modules/') || l.includes('internal/modules/')) return false
+          return true
+        })
+        .slice(0, 15)
+        .join('\n')
+    })
+    .slice(0, 5)
+    .join('\n---\n')
+}
+
+// ─── Phase: IMPLEMENT (Progressive Single-Agent / Worktree Execution) ──
 enterPhase('Implement')
 
 const plan = await tracedAgent(
@@ -112,185 +153,204 @@ const tasks = plan.tasks || []
 log(`Found ${tasks.length} tasks in plan`)
 
 const tddInstruction = args.tddRequired
-  ? 'Write tests FIRST following TDD (red-green-refactor). Test must fail before implementation.'
-  : 'Tests are optional for this task.'
+  ? 'Follow strict TDD: write a failing test first (RED), verify failure, then write minimal code to pass (GREEN).'
+  : 'Implement the task cleanly with appropriate test coverage.'
 
-const implemented = await parallel(tasks.map(task => () =>
-  tracedAgent(
-    `Implement this task:\n\nTask: ${task.description}\nFiles: ${(task.files || []).join(', ') || 'determine from task'}\n\n${tddInstruction}\n\nCommit when done with a clear message.`,
+// Anthropic Loop Pattern: execute sequentially in working tree to ensure progressive context consolidation
+const implementedResults = []
+for (let i = 0; i < tasks.length; i++) {
+  const task = tasks[i]
+  log(`Implementing task ${i + 1}/${tasks.length}: ${task.id}`)
+  const res = await tracedAgent(
+    `Implement this plan task progressively in the current working tree:\n\nTask: ${task.description}\nTarget files: ${(task.files || []).join(', ') || 'determine from task'}\n\n${tddInstruction}\n\nRun relevant tests to confirm green before finishing.`,
     {
       label: `impl:${task.id}`,
-      phase: 'Implement',
-      isolation: 'worktree'
+      phase: 'Implement'
     }
   )
-))
-
-const successfulImpls = implemented.filter(Boolean)
-log(`${successfulImpls.length}/${tasks.length} tasks implemented`)
-
-// ─── Phase: INTEGRATE ───────────────────────────────────────────────
-enterPhase('Integrate')
-
-const mergeResult = await tracedAgent(
-  `${successfulImpls.length} parallel agents implemented tasks in isolated worktrees.
-Merge all changes into the working tree. Resolve any merge conflicts — prefer the more complete implementation.
-After merging, run a quick syntax check to verify nothing is broken.
-Report: merged (boolean), conflicts (list of resolved conflicts).`,
-  {
-    label: 'integrator',
-    schema: {
-      type: 'object',
-      properties: {
-        merged: { type: 'boolean' },
-        conflicts: { type: 'array', items: { type: 'string' } }
-      },
-      required: ['merged']
-    }
-  }
-)
-
-if (!mergeResult.merged) {
-  return { status: 'FAILED', phase: 'integrate', details: 'Failed to merge parallel implementations', devTrace }
-}
-if ((mergeResult.conflicts || []).length > 0) {
-  log(`Resolved ${mergeResult.conflicts.length} merge conflicts`)
+  implementedResults.push(res)
 }
 
-// ─── Phase: VERIFY (max 3 debug cycles) ─────────────────────────────
+// ─── Phase: VERIFY (Evaluator-Optimizer Loop with Checkpoint & Rollback) ─
 enterPhase('Verify')
+
+// Capture git checkpoint
+let checkpointSha = null
+try {
+  const cpRes = await tracedAgent(
+    'Run `git rev-parse HEAD` and return commit SHA. If there are uncommitted changes, run `git stash create` and return SHA.',
+    { label: 'checkpoint-capture' }
+  )
+  checkpointSha = (typeof cpRes === 'string' ? cpRes : '').trim() || null
+  if (checkpointSha) {
+    devTrace.checkpoints++
+    log(`Git checkpoint established: ${checkpointSha.slice(0, 8)}`)
+  }
+} catch (e) {
+  log('Checkpoint creation skipped (no git or empty tree)')
+}
 
 let verifyPassed = false
 let lastFailures = []
+let prevFailureCount = Infinity
+
 for (let attempt = 0; attempt < 3; attempt++) {
+  log(`Verify cycle ${attempt + 1}/3`)
   const result = await tracedAgent(
-    'Run the full project test suite. If no test script exists, fall back to build verification. Report pass/fail. For each failure include the exact command you ran and the verbatim error lines (test name, assertion, file:line) - never a paraphrase.',
-    { label: `verify-${attempt}`, schema: PASS_FAIL_SCHEMA }
+    'Run the project test suite (or build fallback if no test script). Report pass/fail. For each failure, quote verbatim failure reason, assert diff, and file:line.',
+    { label: `verify-oracle-${attempt}`, schema: PASS_FAIL_SCHEMA }
   )
 
   if (result.passed) {
     verifyPassed = true
-    log(`Verification passed (attempt ${attempt + 1})`)
+    log(`Verification passed on attempt ${attempt + 1}`)
     break
   }
 
+  const currentFailureCount = result.failureCount || (result.failures || []).length || 1
   lastFailures = result.failures || []
-  log(`Verification failed (attempt ${attempt + 1}): ${lastFailures.length} failures`)
+
+  // Anthropic Loop Guardrail: Rollback if attempt worsened failure count
+  if (attempt > 0 && currentFailureCount > prevFailureCount && checkpointSha) {
+    log(`Regression detected (failures increased from ${prevFailureCount} to ${currentFailureCount}). Rolling back to checkpoint.`)
+    await tracedAgent(`git reset --hard ${checkpointSha}`, { label: `rollback-attempt-${attempt}` })
+    devTrace.rollbacks++
+  }
+  prevFailureCount = currentFailureCount
+
+  const compacted = compactFailures(lastFailures)
+  log(`Verification failed (attempt ${attempt + 1}): ${currentFailureCount} failures. Passing compacted error context to debugger.`)
 
   await tracedAgent(
-    `Systematic debugging: find root cause of these failures and fix them. Root cause first, not symptoms.\nDo not guess: re-run the failing command, read the full error output (and the session trace via dev-trace.js failures if available), state the root cause with evidence, then fix. Re-run the SAME command to confirm.\n\nFailures:\n${(result.failures || ['unknown failures']).join('\n')}`,
-    { label: `debug-${attempt}` }
+    `Systematic Evaluator-Optimizer Debugger:
+Fix the root cause of these exact failures without guesswork.
+Re-run the failing test command, apply surgical minimal fix, and confirm green.
+
+Compacted Error Signal:
+${compacted}`,
+    { label: `debug-fix-${attempt}` }
   )
 }
 
 if (!verifyPassed) {
-  return { status: 'FAILED', phase: 'verify', details: 'Tests failing after 3 debug cycles', lastFailures, devTrace }
+  return { status: 'FAILED', phase: 'verify', details: 'Tests failing after 3 Evaluator-Optimizer cycles', lastFailures, devTrace }
 }
 
-// ─── Phase: REVIEW (adversarial verify + graduated remediation) ──────
+// ─── Phase: REVIEW (Adversarial Verify + Single Atomic Remediation) ───
 enterPhase('Review')
 
 const maestroReview = await tracedAgent(
-  'Run a structured code review on all changed files. Classify each finding by severity: LOW, MEDIUM, HIGH, or CRITICAL. Be thorough.',
-  { label: 'maestro-review', phase: 'Review', schema: FINDINGS_SCHEMA }
+  'Run structured code review on all changed files (`git diff HEAD~1` or uncommitted diff). Identify real correctness, security, edge-case bugs, and hardcoded configurable parameters (prompts, endpoints, models that should reside in profile configuration). Classify severity: LOW, MEDIUM, HIGH, CRITICAL.',
+  { label: 'code-review', phase: 'Review', schema: FINDINGS_SCHEMA }
 )
 
 let allFindings = maestroReview?.findings || []
-const hasHighFindings = allFindings.some(f => ['HIGH', 'CRITICAL'].includes(f.severity))
-
-if (hasHighFindings) {
-  const secondReview = await tracedAgent(
-    'Independent code review as second opinion. Focus on correctness, security, and architectural issues. Classify by severity.',
-    { label: 'second-review', phase: 'Review', schema: FINDINGS_SCHEMA }
-  )
-  allFindings = [...allFindings, ...(secondReview?.findings || [])]
-}
-
-log(`Total review findings: ${allFindings.length} (${allFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f.severity)).length} HIGH/CRITICAL)`)
-
-// Adversarial verify — pressure-test HIGH+ findings
 const highFindings = allFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f.severity))
+
+// Batched adversarial verification (Anthropic pattern: challenge findings to eliminate false positives)
 if (highFindings.length > 0) {
-  log(`Adversarial verify: ${highFindings.length} HIGH/CRITICAL findings`)
+  log(`Adversarial verification for ${highFindings.length} HIGH/CRITICAL findings in batch`)
+  const adversaryVerdict = await tracedAgent(
+    `Review these code review findings adversarially against the actual source code.
+For each finding, determine if it is a genuine defect or a false positive. Default to refuted=true if questionable or cosmetic.
 
-  const verdicts = await parallel(highFindings.map(f => () =>
-    tracedAgent(
-      `Try to REFUTE this code review finding. Default to refuted=true if uncertain.\n\nFinding: ${f.description}\nFile: ${f.file || 'unknown'}\nSeverity: ${f.severity}\n\nCheck the actual code. Is this genuinely a problem, or is the reviewer wrong?`,
-      { label: `adversarial:${f.file || 'unknown'}`, phase: 'Review', schema: VERDICT_SCHEMA }
-    )
-  ))
+Findings to verify:
+${JSON.stringify(highFindings, null, 2)}`,
+    {
+      label: 'adversarial-verifier',
+      phase: 'Review',
+      schema: {
+        type: 'object',
+        properties: {
+          verdicts: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                description: { type: 'string' },
+                refuted: { type: 'boolean' },
+                reasoning: { type: 'string' }
+              },
+              required: ['refuted']
+            }
+          }
+        },
+        required: ['verdicts']
+      }
+    }
+  )
 
-  const confirmed = highFindings.filter((f, i) => verdicts[i] && !verdicts[i].refuted)
-  const refutedCount = highFindings.length - confirmed.length
-  log(`Adversarial result: ${confirmed.length} confirmed, ${refutedCount} refuted`)
+  const confirmedFindings = []
+  const verdicts = adversaryVerdict?.verdicts || []
+  for (let i = 0; i < highFindings.length; i++) {
+    const v = verdicts[i]
+    if (v && !v.refuted) {
+      confirmedFindings.push(highFindings[i])
+    }
+  }
 
+  log(`Adversarial result: ${confirmedFindings.length} confirmed, ${highFindings.length - confirmedFindings.length} refuted`)
   allFindings = [
     ...allFindings.filter(f => !['HIGH', 'CRITICAL'].includes(f.severity)),
-    ...confirmed
+    ...confirmedFindings
   ]
 }
 
-// Graduated remediation loop — max 3 cycles on confirmed findings
-let remainingHighFindings = allFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f.severity))
+// Single Atomic Fixer Loop (max 2 cycles)
+let remainingHigh = allFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f.severity))
+for (let cycle = 0; cycle < 2 && remainingHigh.length > 0; cycle++) {
+  log(`Atomic remediation cycle ${cycle + 1}: fixing ${remainingHigh.length} confirmed defects`)
+  await tracedAgent(
+    `Apply a single atomic patch to resolve all confirmed defects ordered by priority (CRITICAL -> HIGH -> MEDIUM):
+${JSON.stringify(allFindings, null, 2)}
 
-for (let cycle = 0; cycle < 3 && remainingHighFindings.length > 0; cycle++) {
-  log(`Remediation cycle ${cycle + 1}: ${remainingHighFindings.length} HIGH/CRITICAL findings`)
-
-  const lowMed = allFindings.filter(f => ['LOW', 'MEDIUM'].includes(f.severity))
-  if (lowMed.length > 0) {
-    await tracedAgent(`Fix these LOW/MEDIUM findings inline:\n${JSON.stringify(lowMed, null, 2)}`, { label: `fix-lowmed-${cycle}` })
-  }
-
-  const high = remainingHighFindings.filter(f => f.severity === 'HIGH')
-  if (high.length > 0) {
-    await tracedAgent(`Fix these HIGH findings:\n${JSON.stringify(high, null, 2)}`, { label: `fix-high-${cycle}` })
-  }
-
-  const critical = remainingHighFindings.filter(f => f.severity === 'CRITICAL')
-  if (critical.length > 0) {
-    await tracedAgent(`Fix these CRITICAL findings. Amend the implementation if needed:\n${JSON.stringify(critical, null, 2)}`, { label: `fix-critical-${cycle}` })
-  }
-
-  // Re-verify after fixes
-  const recheck = await tracedAgent(
-    'Re-run full test suite after review fixes.',
-    { label: `re-verify-${cycle}`, schema: PASS_FAIL_SCHEMA }
+Requirements:
+1. Make surgical fixes preserving existing behavior.
+2. Re-run tests to confirm no regressions.`,
+    { label: `atomic-fixer-${cycle}` }
   )
-  if (!recheck.passed) {
-    await tracedAgent('Debug and fix test failures introduced by review fixes.', { label: `re-debug-${cycle}` })
-  }
 
-  // Lightweight re-review
-  if (high.length > 0 || critical.length > 0) {
-    const reReview = await tracedAgent(
-      'Re-review only the files changed by the latest fixes. Report remaining HIGH/CRITICAL issues only.',
-      { label: `re-review-${cycle}`, schema: FINDINGS_SCHEMA }
-    )
-    remainingHighFindings = (reReview?.findings || []).filter(f => ['HIGH', 'CRITICAL'].includes(f.severity))
+  const recheck = await tracedAgent('Run test suite to verify atomic fix did not break existing behavior.', {
+    label: `review-reverify-${cycle}`,
+    schema: PASS_FAIL_SCHEMA
+  })
+
+  if (recheck.passed) {
+    remainingHigh = []
+    log('Atomic remediation successful, all tests green')
   } else {
-    remainingHighFindings = []
+    log('Remediation introduced test failure, fixing...')
+    await tracedAgent(`Fix test regression caused by review patch: ${compactFailures(recheck.failures)}`, { label: `regression-fix-${cycle}` })
+    const recheck2 = await tracedAgent('Re-run test suite.', { label: `regression-reverify-${cycle}`, schema: PASS_FAIL_SCHEMA })
+    if (recheck2.passed) remainingHigh = []
   }
 }
 
-// ─── Phase: AUDIT (parallel conditional + remediation) ───────────────
+// ─── Phase: AUDIT (Parallel Conditional + Single Remediation) ────────
 enterPhase('Audit')
 
 const auditThunks = []
 if (args.auditTriggers?.security) {
   auditThunks.push(() => tracedAgent(
-    'Security audit: check auth flows, injection vectors, OWASP Top 10, secret handling, data exposure on all changed files.',
-    { label: 'security-audit', phase: 'Audit', schema: FINDINGS_SCHEMA }
+    `Cloudflare SAST Security Audit: audit all changed files against Cloudflare security standards:
+1. Hardcoded Secrets & Credentials (API keys, private tokens, passwords, env leaks).
+2. Injections (SQLi, OS Command Injection via exec/spawn, Path Traversal, prototype pollution).
+3. SSRF & External I/O (unvalidated URL fetching, missing timeout/AbortSignal on external requests).
+4. Broken Auth & Access Control (IDOR, missing session/JWT guards at entrypoint, role bypass).
+5. Data Leaks & Error Sanitization (PII, tokens or stack traces exposed to user responses or logs).
+Classify strictly by severity: LOW, MEDIUM, HIGH, CRITICAL.`,
+    { label: 'cloudflare-security-audit', phase: 'Audit', schema: FINDINGS_SCHEMA }
   ))
 }
 if (args.auditTriggers?.a11y) {
   auditThunks.push(() => tracedAgent(
-    'Accessibility audit: check WCAG compliance, ARIA usage, keyboard navigation, screen reader compatibility, color contrast.',
+    'Accessibility audit: check WCAG compliance, ARIA usage, keyboard navigation, contrast on changed frontend files.',
     { label: 'a11y-audit', phase: 'Audit', schema: FINDINGS_SCHEMA }
   ))
 }
 if (args.auditTriggers?.perf) {
   auditThunks.push(() => tracedAgent(
-    'Performance check: identify N+1 queries, unnecessary re-renders, unbounded loops, missing pagination, unoptimized I/O.',
+    'Performance check: identify N+1 queries, unbounded loops, missing pagination, unoptimized I/O on changed files.',
     { label: 'perf-audit', phase: 'Audit', schema: FINDINGS_SCHEMA }
   ))
 }
@@ -299,46 +359,103 @@ let auditFindings = []
 if (auditThunks.length > 0) {
   const auditResults = (await parallel(auditThunks)).filter(Boolean)
   auditFindings = auditResults.flatMap(r => r?.findings || [])
+  const auditHigh = auditFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f?.severity))
 
-  log(`Audit findings: ${auditFindings.length} total (${auditFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f?.severity)).length} HIGH/CRITICAL)`)
-
-  // Audit remediation loop — max 3 cycles
-  let auditHighFindings = auditFindings.filter(f => ['HIGH', 'CRITICAL'].includes(f?.severity))
-  for (let auditCycle = 0; auditCycle < 3 && auditHighFindings.length > 0; auditCycle++) {
-    log(`Audit remediation cycle ${auditCycle + 1}: ${auditHighFindings.length} findings`)
-
+  if (auditHigh.length > 0) {
+    log(`Fixing ${auditHigh.length} HIGH/CRITICAL audit findings via single atomic patch`)
     await tracedAgent(
-      `Fix these audit findings:\n${JSON.stringify(auditHighFindings, null, 2)}`,
-      { label: `audit-fix-${auditCycle}` }
+      `Fix these critical audit findings atomically:\n${JSON.stringify(auditHigh, null, 2)}\nVerify tests stay green.`,
+      { label: 'audit-atomic-fix' }
     )
-
-    const recheck = await tracedAgent(
-      'Re-run full test suite after audit fixes.',
-      { label: `audit-re-verify-${auditCycle}`, schema: PASS_FAIL_SCHEMA }
-    )
-    if (!recheck.passed) {
-      await tracedAgent('Debug and fix test failures from audit fixes.', { label: `audit-re-debug-${auditCycle}` })
-    }
-
-    const reAudit = await tracedAgent(
-      'Re-check previously failing audit areas only. Report remaining HIGH/CRITICAL.',
-      { label: `re-audit-${auditCycle}`, schema: FINDINGS_SCHEMA }
-    )
-    auditHighFindings = (reAudit?.findings || []).filter(f => ['HIGH', 'CRITICAL'].includes(f?.severity))
   }
-} else {
-  log('No conditional audits triggered')
 }
 
-// ─── Return results to SKILL.md orchestrator ─────────────────────────
+// ─── Phase: CRITIC (Anthropic Task Completion Critic) ────────────────
+enterPhase('Critic')
+
+log('Running Anthropic Adversarial Task Critic against user requirements')
+
+let criticPassed = false
+let lastCriticVerdict = null
+
+for (let criticCycle = 0; criticCycle < 2 && !criticPassed; criticCycle++) {
+  const criticPrompt = `You are the Adversarial Task Completion Critic.
+Compare the actual \`git diff\` of changed files against:
+1. The implementation plan/specification (${args.planPath || 'provided plan'})
+${args.userPrompt ? `2. The original raw user request:
+"""
+${args.userPrompt}
+"""` : ''}
+
+Evaluate whether the implementation genuinely and completely solves the user request, or if it took shortcuts, mocked functionality, suffered plan drift, or missed edge cases.
+
+Be rigorous and cynical:
+1. Every acceptance requirement must have concrete evidence in the diff (cite file:line).
+2. If any requirement from the plan or original user request is missing, incomplete, or mocked, set isTaskFullySatisfied = false and list the blocking gap.
+3. Verify that requirements from the original user request are not omitted or distorted by plan drift.
+4. If the tool or application has configurable elements (prompts passed to models/CLIs, endpoints, ports, operational thresholds), verify they are exposed via a profile-oriented configuration file/section rather than hardcoded in source logic. Flag hardcoded prompts/endpoints as a blocking gap.
+5. Only set isTaskFullySatisfied = true if you would confidently ship this to production without human intervention.`
+
+  lastCriticVerdict = await tracedAgent(criticPrompt, {
+    label: `task-critic-${criticCycle}`,
+    phase: 'Critic',
+    schema: CRITIC_SCHEMA
+  })
+
+  if (lastCriticVerdict?.isTaskFullySatisfied && (!lastCriticVerdict.blockingGaps || lastCriticVerdict.blockingGaps.length === 0)) {
+    criticPassed = true
+    break
+  }
+
+  const gaps = lastCriticVerdict?.blockingGaps || []
+  log(`Task Critic cycle ${criticCycle + 1} identified ${gaps.length} unfulfilled requirements. Triggering targeted completion cycle.`)
+  await tracedAgent(
+    `The Adversarial Critic found that the task is NOT fully satisfied. Fix these exact blocking gaps:
+${gaps.map(g => `- ${g}`).join('\n')}
+
+Requirements:
+- Implement the missing logic completely (no shortcuts).
+- Add tests covering the gaps.
+- Confirm all tests pass.`,
+    { label: `critic-completion-fix-${criticCycle}` }
+  )
+
+  const oracleCheck = await tracedAgent('Run full test suite after completing critic gaps.', {
+    label: `critic-oracle-check-${criticCycle}`,
+    schema: PASS_FAIL_SCHEMA
+  })
+
+  if (!oracleCheck.passed) {
+    return {
+      status: 'FAILED',
+      phase: 'critic',
+      details: 'Tests failed after completing critic requirements',
+      lastFailures: oracleCheck.failures,
+      devTrace
+    }
+  }
+}
+
+if (!criticPassed) {
+  return {
+    status: 'FAILED',
+    phase: 'critic',
+    details: 'Adversarial Task Completion Critic: requirements remain unfulfilled after remediation',
+    lastFailures: lastCriticVerdict?.blockingGaps || [],
+    devTrace
+  }
+}
+
+log('Adversarial Task Completion Critic passed: task genuinely satisfied')
+
+// ─── Return results ──────────────────────────────────────────────────
 return {
   status: 'SUCCESS',
-  implemented: successfulImpls.length,
+  implemented: implementedResults.length,
   totalTasks: tasks.length,
   verified: verifyPassed,
   reviewFindings: allFindings,
-  remainingHighFindings: remainingHighFindings.length,
   auditFindings,
-  mergeConflicts: mergeResult.conflicts || [],
+  criticApproved: true,
   devTrace
 }

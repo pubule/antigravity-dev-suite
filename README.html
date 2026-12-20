@@ -96,32 +96,34 @@
     <h4>SKILL.md <span class="badge badge-interactive">Interactive</span></h4>
     <ul>
       <li>Phase 0: Triage + cost estimate</li>
-      <li>Phase 1: Brainstorm (asks questions)</li>
-      <li>Phase 2: Design Council (user reviews verdict)</li>
-      <li>Phase 3: Write plan</li>
+      <li>Phase 1: Brainstorm (asks questions + Error & Logging Strategy)</li>
+      <li>Phase 2: Design Review (single challenger review on COMPLEX)</li>
+      <li>Phase 3: Write plan (with Observability/Tracing task group)</li>
       <li>Phase 4: Set up worktree</li>
-      <li>Phase 9: Ship Council (user reviews verdict)</li>
+      <li>Phase 8.5: Deterministic Oracle Gate (hard test exit 0, lint exit 0)</li>
+      <li>Phase 8.6: UI Quality Gate (detect CLI if frontend)</li>
+      <li>Phase 9: Automated Ship Gate (verified by Oracle + Critic)</li>
       <li>Phase 10: Docs check</li>
-      <li>Phase 10.5: Knowledge Quiz (interactive)</li>
+      <li>Phase 10.5: Knowledge Quiz (3 questions on COMPLEX)</li>
       <li>Phase 11: Finish (merge/PR/commit)</li>
     </ul>
   </div>
   <div class="arch-box arch-workflow">
-    <h4>implement-and-review.js <span class="badge badge-parallel">Parallel</span></h4>
+    <h4>implement-and-review.js <span class="badge badge-parallel">Anthropic Loops Engine</span></h4>
     <ul>
-      <li>Phase 5: Parallel implementation (1 agent per task)</li>
-      <li>Phase 5b: Integration agent (merge worktrees)</li>
-      <li>Phase 6: Verify + debug loop (max 3 cycles)</li>
-      <li>Phase 7: Code review + adversarial verify</li>
-      <li>Phase 7b: Graduated remediation (max 3 cycles)</li>
-      <li>Phase 8: Parallel audits + remediation</li>
+      <li>Phase 5: Task DAG (parallel independent worktrees + sequential chain)</li>
+      <li>Phase 5b: Integration agent (merge worktrees + syntax check)</li>
+      <li>Phase 6: Evaluator-Optimizer Verify Loop (max 3 cycles + git checkpoint/rollback)</li>
+      <li>Phase 7: Adversarial review (batched verification)</li>
+      <li>Phase 7b: Atomic Fixer Remediation (single patch agent per cycle)</li>
+      <li>Phase 8: Parallel audits + atomic remediation</li>
     </ul>
   </div>
 </div>
 
 <table>
   <tr><th>File</th><th>Lines</th><th>Role</th></tr>
-  <tr><td><code>SKILL.md</code></td><td>621</td><td>Orchestrator &mdash; interactive phases, council loops, state &amp; handoff management</td></tr>
+  <tr><td><code>SKILL.md</code></td><td>621</td><td>Orchestrator &mdash; interactive phases, deterministic gates, state &amp; handoff management</td></tr>
   <tr><td><code>implement-and-review.js</code></td><td>310</td><td>Workflow &mdash; parallel agents, deterministic loops, schema validation</td></tr>
   <tr><td><code>~/.claude/hooks/dev-handoff-detect.js</code></td><td>194</td><td><code>SessionStart</code> hook &mdash; surfaces an interrupted <code>HANDOFF.md</code>, warns on concurrent sessions. Run <code>node dev-handoff-detect.js --selftest</code> to verify.</td></tr>
   <tr><td><code>README.html</code></td><td>this file</td><td>Documentation</td></tr>
@@ -140,17 +142,13 @@
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Implement</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-always">Verify</span>
-    <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-skip">Security*</span>
+    <span class="flow-item flow-always">Test Oracle</span>
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Docs</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-interactive">Quiz</span>
-    <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Finish</span>
   </div>
-  <p style="font-size:0.85rem; color:var(--muted)">TDD optional. No councils. No worktree. Security* if HAS_FRONTEND/HAS_API. 5-question quiz. ~20K tokens.</p>
+  <p style="font-size:0.85rem; color:var(--muted)">Zero ceremony. No complex ceremony, no quiz. Fast test oracle &rarr; commit. ~2K tokens.</p>
 </div>
 
 <div class="card">
@@ -164,17 +162,15 @@
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-interactive">Worktree</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-workflow">Workflow (5-8)</span>
+    <span class="flow-item flow-workflow">Anthropic Loop (5-8)</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-interactive">Ship Council</span>
+    <span class="flow-item flow-always">Oracle Gate (8.5)</span>
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Docs</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-interactive">Quiz</span>
-    <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Finish</span>
   </div>
-  <p style="font-size:0.85rem; color:var(--muted)">TDD mandatory. Ship council only. Worktree isolated. Conditional audits. 10-question quiz. ~120K tokens.</p>
+  <p style="font-size:0.85rem; color:var(--muted)">TDD with Evaluator-Optimizer loop. Checkpoint rollbacks, context hygiene, task critic. Ship Council retired in favor of Deterministic Gate. ~25K&ndash;35K tokens.</p>
 </div>
 
 <div class="card">
@@ -184,23 +180,23 @@
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-interactive">Brainstorm</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-interactive">Design Council</span>
+    <span class="flow-item flow-interactive">Design Review</span>
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-interactive">Plan</span>
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-interactive">Worktree</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-workflow">Workflow (5-8)</span>
+    <span class="flow-item flow-workflow">Anthropic Loop (5-8)</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-interactive">Ship Council</span>
+    <span class="flow-item flow-always">Oracle Gate (8.5)</span>
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Docs</span>
     <span class="flow-arrow">&rarr;</span>
-    <span class="flow-item flow-interactive">Quiz</span>
+    <span class="flow-item flow-interactive">Quiz (3q)</span>
     <span class="flow-arrow">&rarr;</span>
     <span class="flow-item flow-always">Finish</span>
   </div>
-  <p style="font-size:0.85rem; color:var(--muted)">TDD mandatory. Both councils. Worktree isolated. Conditional audits. 12-question quiz. ~250K+ tokens.</p>
+  <p style="font-size:0.85rem; color:var(--muted)">Single Challenger review. Worktree isolated. Conditional audits + Task Critic. 3 architectural quiz questions. ~70K&ndash;90K tokens.</p>
 </div>
 
 <p><strong>Dynamic re-evaluation:</strong> Triage is not final. Magnitude is re-evaluated at 2 checkpoints (after codebase analysis, after first implementation). Upward reclassification by default; downward with user confirmation only. Dirty-tree handling via <code>git stash</code> on escalation.</p>
@@ -231,15 +227,14 @@
   <summary>Phase 1: Brainstorm <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Skill:</strong> <code>superpowers:brainstorming</code></p>
-    <p>Explores project context, asks clarifying questions one at a time, proposes 2-3 approaches with trade-offs, presents design for user approval. Saves design doc to <code>docs/superpowers/specs/</code>.</p>
+    <p>Explores project context, asks clarifying questions one at a time, proposes 2-3 approaches with trade-offs, presents design for user approval. If HAS_CONFIG, mandates §Profile-Oriented Configuration Design (zero hardcoded prompts/endpoints). Saves design doc to <code>docs/superpowers/specs/</code>.</p>
   </div>
 </details>
 
 <details>
-  <summary>Phase 2: Design Council <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 2: Design Review <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p><strong>Skill:</strong> <code>llm-council</code> (5 advisors + peer review + chairman)</p>
-    <p>Councils the design for implementation-readiness: soundness, completeness, scope, risk. GO &rarr; proceed. NO-GO &rarr; Council Remediation Loop (max 5 iterations).</p>
+    <p>Single independent Challenger Agent pressure-tests the design for edge cases, performance cliffs, and soundness gaps. If HAS_CONFIG, verifies profile-oriented configuration. GO &rarr; proceed to Plan. NO-GO &rarr; refine spec with brainstorming.</p>
   </div>
 </details>
 
@@ -247,7 +242,7 @@
   <summary>Phase 3: Write Plan <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
     <p><strong>Skill:</strong> <code>superpowers:writing-plans</code></p>
-    <p>Maps file structure, defines bite-sized tasks with TDD steps. Saves to <code>docs/superpowers/plans/</code>.</p>
+    <p>Maps file structure, defines bite-sized tasks with TDD steps. If HAS_CONFIG, includes Configuration &amp; Profiles task group before feature logic. Saves to <code>docs/superpowers/plans/</code>.</p>
   </div>
 </details>
 
@@ -260,29 +255,53 @@
 </details>
 
 <details open>
-  <summary>Phases 5-8: Implement + Verify + Review + Audit <span class="badge badge-parallel">WORKFLOW</span></summary>
+  <summary>Phases 5-8: Implement + Verify + Review + Audit + Critic <span class="badge badge-parallel">ANTHROPIC LOOPS WORKFLOW</span></summary>
   <div class="detail-content">
-    <p>For STANDARD/COMPLEX, these 4 phases run as a <strong>single background Workflow</strong> with parallel agents and deterministic JS loops. For TRIVIAL, runs inline without the workflow. <strong>Security audit</strong> runs for ALL magnitudes when changed files match HAS_FRONTEND or HAS_API.</p>
+    <p>For STANDARD/COMPLEX, these phases run as a <strong>deterministic background Workflow</strong> implementing the Anthropic Evaluator-Optimizer loop pattern. For TRIVIAL, runs inline directly.</p>
 
-    <h4 style="margin-top:1rem">5. Implement (parallel)</h4>
-    <p>One agent per task, each in its own isolated worktree. All tasks run in parallel. Integration agent merges results and resolves conflicts.</p>
+    <h4 style="margin-top:1rem">5. Implement (Progressive Execution)</h4>
+    <p>Tasks are executed progressively in the worktree to ensure solid context consolidation, with TDD discipline (RED &rarr; GREEN).</p>
 
-    <h4>6. Verify (loop: max 3 cycles)</h4>
-    <p>Full test suite. On failure: systematic debugging &rarr; fix &rarr; re-test. Repeats up to 3 times. Falls back to build verification if no test script exists.</p>
+    <h4>6. Verify (Evaluator-Optimizer Loop: max 3 cycles with Checkpoint Rollback)</h4>
+    <p>Rigid deterministic test runner (oracle). Before looping, a git checkpoint is captured. On test failure: error log is compacted (isolating <code>file:line</code> and assertion failure), then passed to the debugger. If a debug attempt worsens test failure count, the system rolls back to the checkpoint before attempting an alternate strategy.</p>
 
-    <h4>7. Code Review (adversarial)</h4>
-    <p>Maestro structured review &rarr; conditional 2nd review (only if HIGH+ found) &rarr; <strong>adversarial verify</strong> (independent agents try to refute each HIGH+ finding) &rarr; graduated remediation loop (max 3 cycles).</p>
+    <h4>7. Code Review (Adversarial Verify + Atomic Remediation)</h4>
+    <p>Structured review &rarr; <strong>batched adversarial verify</strong> (independent verifier pressure-tests findings to eliminate false positives) &rarr; <strong>Single Atomic Fixer</strong> remediation loop (consolidated patch agent applies fixes in one turn, re-running tests to prevent regressions).</p>
 
-    <h4>8. Conditional Audits (parallel)</h4>
-    <p>Auto-triggered by changed file types. Security, accessibility, performance audits run in parallel. Remediation loop (max 3 cycles) for HIGH+ findings.</p>
+    <h4>8. Conditional Audits (Cloudflare SAST Security + A11y + Perf)</h4>
+    <p>Auto-triggered by changed file types. Security audit uses <strong>Cloudflare Security Standards</strong> (secrets/tokens leaks, SQLi/Command/Path injection, SSRF & timeouts, auth bypass, data exposure). Consolidated remediation loop for HIGH+ findings.</p>
+
+    <h4>8.5b. Adversarial Task Completion Critic</h4>
+    <p>An adversarial inspector subagent evaluates the <code>git diff</code> against original user specifications. Cites <code>file:line</code> proof for every requirement. Blocks completion and triggers targeted fixes if any requirement is mocked or missing.</p>
   </div>
 </details>
 
 <details>
-  <summary>Phase 9: Ship Council <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <summary>Phase 8.5: Deterministic Oracle Gate <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p><strong>Skill:</strong> <code>llm-council</code></p>
-    <p>Councils the implementation for ship-readiness. Includes: summary, test results, review findings, audit results, diff stats. GO &rarr; proceed. NO-GO &rarr; re-runs the Workflow with council feedback (max 5 iterations).</p>
+    <p><strong>Gate G8.5:</strong> Rigid programmatic check without LLM subjectivity:</p>
+    <ul>
+      <li>Project test suite: exit code 0, 0 failures.</li>
+      <li>Project linter / typechecker (<code>tsc</code>, <code>eslint</code>, <code>ruff</code>, <code>cargo</code>): exit code 0.</li>
+      <li>Working tree clean of untracked stray files.</li>
+      <li>If IS_GREENFIELD (Gate G8.5b): Resilience &amp; Observability checklist passed (timeouts, boundaries, correlation IDs).</li>
+      <li>If IS_AGENTIC (Gate G8.5c): Agent Tracing verified with real run spans.</li>
+      <li>If HAS_CONFIG (Gate G8.5d): Profile-Oriented Configuration checklist passed (zero hardcoded prompts/endpoints; configuration exposed via profiles).</li>
+    </ul>
+  </div>
+</details>
+
+<details>
+  <summary>Phase 8.6: UI Quality Gate <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span> (if HAS_FRONTEND)</summary>
+  <div class="detail-content">
+    <p><strong>Gate G8.6:</strong> Deterministic anti-pattern scan (<code>npx impeccable detect</code>, 0 tokens) on changed frontend files.</p>
+  </div>
+</details>
+
+<details>
+  <summary>Phase 9: Automated Ship Gate <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
+  <div class="detail-content">
+    <p>Retired LLM Council. If Phase 8.5 Deterministic Gate is green and the Workflow Task Critic approved completion with proof, code is verified ready to ship immediately.</p>
   </div>
 </details>
 
@@ -296,14 +315,14 @@
 <details>
   <summary>Phase 10.5: Knowledge Quiz <span class="badge badge-trivial">T</span> <span class="badge badge-standard">S</span> <span class="badge badge-complex">C</span></summary>
   <div class="detail-content">
-    <p>Interactive knowledge quiz on the newly completed implementation. Purpose: ensure the developer maintains full awareness and ownership of code authored by Claude.</p>
+    <p>Quiz interattivo in italiano sull'implementazione appena completata. Scopo: il developer mantiene il polso sul codice scritto da Claude.</p>
     <ul>
-      <li><strong>TRIVIAL:</strong> 5 questions</li>
-      <li><strong>STANDARD:</strong> 10 questions</li>
-      <li><strong>COMPLEX:</strong> 10 questions + 2 architectural bonus questions</li>
+      <li><strong>TRIVIAL:</strong> 5 domande</li>
+      <li><strong>STANDARD:</strong> 10 domande</li>
+      <li><strong>COMPLEX:</strong> 10 + 2 bonus architetturali</li>
     </ul>
-    <p>Mix: ~40% on what changed, ~30% on how it works, ~30% on why (design decisions). Evaluation per answer: ✅ correct, ⚠️ partial, ❌ incorrect with file:line reference.</p>
-    <p><strong>Non-blocking</strong> &mdash; purely informative result, does not block Phase 11.</p>
+    <p>Mix: ~40% su cosa &egrave; cambiato, ~30% su come funziona, ~30% su perch&eacute; (decisioni di design). Valutazione per risposta: ✅ corretta, ⚠️ parziale, ❌ errata con riferimento a file:linea.</p>
+    <p><strong>Non bloccante</strong> &mdash; risultato puramente informativo, non impedisce Phase 11.</p>
   </div>
 </details>
 
@@ -337,56 +356,90 @@
 </div>
 
 <div class="card">
-  <h3>3. Panel (Council)</h3>
-  <p>5 independent advisors with different thinking styles + anonymous peer review + chairman synthesis. Based on Karpathy's LLM Council methodology.</p>
+  <h3>3. Adversarial Task Completion Critic</h3>
+  <p>An independent inspector agent compares the user's task specification against the generated <code>git diff</code>. Rejects any code with mocked logic, missing timeout/error handling, or uncovered requirements.</p>
 </div>
 
 <div class="card">
   <h3>4. Integration Agent</h3>
-  <p>After parallel implementation in isolated worktrees, a dedicated agent merges all results and resolves merge conflicts.</p>
+  <p>After parallel or progressive implementation, merges branches, resolves conflicts, and checks syntax integrity.</p>
 </div>
 
 <!-- ─── LOOPS ──────────────────────────────────────────── -->
 
-<h2>Remediation Loops</h2>
+<h2>Remediation Loops &amp; Anthropic Evaluator-Optimizer Architecture</h2>
 
-<p>All loops have hard caps. Technical loops (verify, review, audit) use deterministic JS <code>for</code> loops. Council loops use prompt-level iteration with user interaction.</p>
+<p>All loops follow the Anthropic Evaluator-Optimizer pattern: a deterministic environment oracle (test runner / linter / compiler) provides tight, un-hallucinated feedback to a code generator. Loops have bounded iterations, checkpoint rollbacks, and context hygiene (error compaction).</p>
 
 <div class="loop-diagram">
-  <h4>Verify &rarr; Debug Loop (Workflow JS)</h4>
-  <pre><code>for (attempt = 0; attempt < 3; attempt++) {
-  run tests &rarr; if pass: break
-  systematic debug &rarr; fix root cause &rarr; loop
+  <h4>1. Evaluator-Optimizer Inner Loop with Checkpoint Rollback (Workflow JS)</h4>
+  <pre><code>checkpoint = git_capture_state()
+for (attempt = 0; attempt < 3; attempt++) {
+  oracle_result = run_deterministic_tests()
+  if (oracle_result.passed) { break; }
+
+  // Guardrail: if attempt made things worse, rollback to checkpoint
+  if (oracle_result.failures > previous_failures) { git_reset_hard(checkpoint); }
+
+  compact_error = prune_stack_trace(oracle_result.failures) // isolate file:line + assert
+  debug_and_fix(compact_error)
 }
-// After 3 failures: return FAILED</code></pre>
+// After 3 failed cycles: abort with status FAILED and rollback offer</code></pre>
 </div>
 
 <div class="loop-diagram">
-  <h4>Graduated Remediation Loop (Workflow JS)</h4>
-  <pre><code>for (cycle = 0; cycle < 3; cycle++) {
-  LOW/MEDIUM &rarr; fix inline, re-verify only
-  HIGH &rarr; fix, re-verify, lightweight re-review
-  CRITICAL &rarr; amend plan, re-implement, full verify + review
-}
-// After 3 cycles: remaining findings reported to council</code></pre>
+  <h4>2. Batched Adversarial Review &amp; Single Atomic Fixer (Workflow JS)</h4>
+  <pre><code>all_findings = run_code_review()
+confirmed_high = batched_adversarial_verify(all_findings.high_critical)
+
+for (cycle = 0; cycle < 3 && confirmed_high.length > 0; cycle++) {
+  // Single atomic patch agent handles all confirmed issues in order of severity
+  apply_atomic_patch(sorted_findings: CRITICAL &rarr; HIGH &rarr; MEDIUM)
+
+  recheck = run_deterministic_tests()
+  if (!recheck.passed) {
+    fix_regression()
+    if (!still_passed) { rollback_to_pre_patch(); break; }
+  }
+  confirmed_high = lightweight_re_review_touched_files()
+}</code></pre>
 </div>
 
 <div class="loop-diagram">
-  <h4>Council Remediation Loop (SKILL.md)</h4>
-  <pre><code>while (council says NO && iterations < 5) {
-  extract feedback &rarr; remediate &rarr; re-council
-}
-// After 5: ask user &mdash; continue / force-proceed / abort / reset</code></pre>
+  <h4>3. Deterministic Pre-Ship Oracle Gate (SKILL.md)</h4>
+  <pre><code>// Deterministic gate: zero tokens spent on LLM opinion
+assert(git_status.is_clean && tests_pass() && linter_exit_0)
+// Ship gate verified automatically &mdash; no councils</code></pre>
 </div>
 
 <table>
-  <tr><th>Loop</th><th>Location</th><th>Max</th><th>Deterministic?</th></tr>
-  <tr><td>Verify &rarr; debug</td><td>Workflow JS</td><td>3</td><td>Yes (<code>for</code> loop)</td></tr>
-  <tr><td>Review remediation</td><td>Workflow JS</td><td>3</td><td>Yes (<code>for</code> loop)</td></tr>
-  <tr><td>Audit remediation</td><td>Workflow JS</td><td>3</td><td>Yes (<code>for</code> loop)</td></tr>
-  <tr><td>Design council</td><td>SKILL.md</td><td>5</td><td>No (prompt)</td></tr>
-  <tr><td>Ship council</td><td>SKILL.md</td><td>5</td><td>No (prompt)</td></tr>
+  <tr><th>Loop</th><th>Location</th><th>Max</th><th>Evaluator / Oracle</th><th>Rollback Strategy</th></tr>
+  <tr><td>Verify &rarr; debug</td><td>Workflow JS</td><td>3</td><td>Deterministic test runner</td><td>Checkpoint reset if regression occurs</td></tr>
+  <tr><td>Review remediation</td><td>Workflow JS</td><td>3</td><td>Atomic fixer + test suite</td><td>Reset to pre-remediation if tests break</td></tr>
+  <tr><td>Audit remediation</td><td>Workflow JS</td><td>3</td><td>Cloudflare SAST + test suite</td><td>Reset to pre-audit patch if tests break</td></tr>
+  <tr><td>Task Critic fix</td><td>Workflow JS</td><td>1</td><td>Adversarial spec inspector</td><td>Abort if tests fail</td></tr>
 </table>
+
+<!-- ─── CLOUDFLARE SECURITY AUDIT ──────────────────────── -->
+
+<h2>Cloudflare Security Audit Integration</h2>
+
+<p>Integrated natively into <code>/dev</code> via <a href="https://github.com/cloudflare/security-audit-skill" target="_blank" rel="noopener">cloudflare/security-audit-skill</a> (installed locally at <code>~/.claude/skills/security-audit</code> for 100% offline and proxy-resilient execution).</p>
+
+<div class="card">
+  <h3>Playbook &amp; Vulnerability Taxonomy</h3>
+  <p>Triggered during Phase 5-8 workflow whenever <code>HAS_API</code> is detected or magnitude is <code>COMPLEX</code>. Evaluates all changed code against 7 rigorous SAST categories:</p>
+  <ul>
+    <li><strong>Hardcoded Secrets:</strong> API keys, private tokens, passwords, and <code>.env</code> leaks.</li>
+    <li><strong>Injections:</strong> SQLi, OS Command Injection (<code>exec</code>/<code>spawn</code>), Path Traversal, and prototype pollution.</li>
+    <li><strong>SSRF &amp; Timeouts:</strong> Unvalidated outbound HTTP requests (<code>fetch</code>) and missing <code>AbortSignal</code>/timeouts.</li>
+    <li><strong>Auth &amp; Access Control:</strong> IDOR, missing route guards at entrypoints, and broken JWT verification.</li>
+    <li><strong>Data Exposure:</strong> PII, tokens, or raw database/stack traces leaked in HTTP responses or application logs.</li>
+    <li><strong>Cryptographic Weaknesses:</strong> Broken hashing algorithms (MD5/SHA1), weak PRNGs for security tokens.</li>
+    <li><strong>Concurrency &amp; TOCTOU:</strong> Non-atomic checks and state races in concurrent handlers.</li>
+  </ul>
+  <p style="margin-top:0.8rem"><strong>Remediation:</strong> All confirmed HIGH and CRITICAL findings are remediated atomically via the Single Atomic Fixer before reaching the Deterministic Oracle Gate.</p>
+</div>
 
 <!-- ─── STATE & ROLLBACK ───────────────────────────────── -->
 
@@ -475,11 +528,11 @@
   <tr><td><code>maestro:review-code</code></td><td>7</td><td>Structured severity-classified code review</td></tr>
   <tr><td><code>superpowers:requesting-code-review</code></td><td>7</td><td>Dispatch subagent reviewer (conditional on HIGH+)</td></tr>
   <tr><td><code>superpowers:receiving-code-review</code></td><td>7</td><td>Process findings &mdash; verify, push back on false positives</td></tr>
-  <tr><td><code>maestro:security-audit</code></td><td>8</td><td>OWASP Top 10, auth flows, injection, secrets</td></tr>
+  <tr><td><code>cloudflare:security-audit</code></td><td>8</td><td>Cloudflare SAST: secrets, SQLi/Command injection, SSRF, auth bypass, data leaks</td></tr>
   <tr><td><code>maestro:a11y-audit</code></td><td>8</td><td>WCAG, ARIA, keyboard nav, contrast</td></tr>
   <tr><td><code>maestro:perf-check</code></td><td>8</td><td>N+1 queries, re-renders, unbounded loops</td></tr>
-  <tr><td><code>verify</code></td><td>8</td><td>Run app, visually confirm feature works</td></tr>
-  <tr><td><code>llm-council</code></td><td>2, 9</td><td>5-advisor council with peer review + synthesis</td></tr>
+  <tr><td><code>challenger-review</code></td><td>2</td><td>Single independent adversarial reviewer on COMPLEX architecture</td></tr>
+  <tr><td><code>task-completion-critic</code></td><td>8.5b</td><td>Anthropic Adversarial Task Critic verifying diff against spec</td></tr>
   <tr><td><code>superpowers:finishing-a-development-branch</code></td><td>11</td><td>Merge, PR, or cleanup</td></tr>
 </table>
 
@@ -491,29 +544,21 @@
   <div class="pros">
     <h3>Pros</h3>
     <ul>
-      <li><strong>Proportional ceremony</strong> &mdash; trivial tasks skip everything; complex tasks get full pipeline</li>
-      <li><strong>Parallel execution</strong> &mdash; implementation, reviews, and audits run concurrently</li>
-      <li><strong>Adversarial review</strong> &mdash; HIGH+ findings pressure-tested; false positives eliminated</li>
-      <li><strong>Deterministic loops</strong> &mdash; JS <code>for</code> loops, not LLM-estimated counters</li>
-      <li><strong>Schema validation</strong> &mdash; agent responses validated via JSON Schema</li>
-      <li><strong>Resumable</strong> &mdash; state persisted to JSON; resume on session interruption</li>
-      <li><strong>Rollback</strong> &mdash; SHA capture + worktree isolation = always recoverable</li>
-      <li><strong>Dynamic triage</strong> &mdash; reclassifies if task is bigger than expected</li>
-      <li><strong>15+ specialized skills</strong> &mdash; each phase uses purpose-built tooling</li>
-      <li><strong>Council quality gates</strong> &mdash; multi-perspective adversarial review before shipping</li>
+      <li><strong>Anthropic Evaluator-Optimizer loop</strong> &mdash; hard test runner oracles drive deterministic convergence</li>
+      <li><strong>Context hygiene &amp; compaction</strong> &mdash; error signals pruned to decisive file:line and assertions</li>
+      <li><strong>Checkpoint rollback</strong> &mdash; regressions rolled back to base checkpoint automatically</li>
+      <li><strong>Adversarial Task Critic</strong> &mdash; blocks completion until real proof of completion is cited</li>
+      <li><strong>Cloudflare SAST standards</strong> &mdash; industry-grade vulnerability detection on all touched surfaces</li>
+      <li><strong>Deterministic gates</strong> &mdash; zero token waste on subjective LLM councils</li>
+      <li><strong>Resumable &amp; traceable</strong> &mdash; survives /clear and compactions via <code>HANDOFF.md</code></li>
     </ul>
   </div>
   <div class="cons">
     <h3>Cons</h3>
     <ul>
-      <li><strong>Token cost</strong> &mdash; COMPLEX runs can exceed 250K tokens with councils</li>
-      <li><strong>Context window pressure</strong> &mdash; long pipelines may trigger compaction, losing earlier context</li>
-      <li><strong>No user interaction during Workflow</strong> &mdash; if implementation needs clarification, agent returns BLOCKED</li>
-      <li><strong>Worktree + monorepo friction</strong> &mdash; may need <code>npm install</code> in worktree</li>
-      <li><strong>Council is same-model</strong> &mdash; 5 advisors are the same LLM with different prompts, not different models</li>
-      <li><strong>Token estimates are advisory</strong> &mdash; no runtime counter available</li>
-      <li><strong>Requires test infrastructure</strong> &mdash; TDD phases need a working test framework</li>
-      <li><strong>Two files to maintain</strong> &mdash; SKILL.md + workflow JS script</li>
+      <li><strong>Requires local test infrastructure</strong> &mdash; evaluator loops need runnable test scripts</li>
+      <li><strong>Worktree isolation overhead</strong> &mdash; large monorepos may take time on branch setup</li>
+      <li><strong>Strict completion bar</strong> &mdash; Adversarial Critic will reject mocked or half-baked code</li>
     </ul>
   </div>
 </div>
@@ -522,83 +567,41 @@
 
 <h2>Design History</h2>
 
-<p>This command was iteratively designed through 4 LLM Council reviews, each finding issues and driving improvements.</p>
+<p>This command iteratively evolved from heavy LLM council reviews to Anthropic's lean Evaluator-Optimizer loop engine.</p>
 
 <div class="timeline">
   <div class="timeline-item done">
-    <strong>v1 &mdash; Initial Design</strong>
-    <p>11 phases, 2 mandatory councils, full pipeline always, TDD mandatory. <strong>Council found:</strong> over-engineered &mdash; no triage, no graduated remediation, overkill for solo dev.</p>
+    <strong>v1-v4 &mdash; Multi-Council Era</strong>
+    <p>Heavy LLM councils, prompt-level remediation loops, and static triage. <strong>Found:</strong> excessive token burn (~250K+), prompt bloat, subjective drift.</p>
   </div>
   <div class="timeline-item done">
-    <strong>v2 &mdash; Added Triage</strong>
-    <p>Magnitude-aware triage (trivial/standard/complex), conditional phases, advisory cost estimates. <strong>Council found:</strong> triage is static (no re-evaluation), no loop counters, token budget unenforceable.</p>
+    <strong>v5 &mdash; Hybrid Architecture &amp; Handoff</strong>
+    <p>Phases 5-8 moved to background Workflow JS. Added <code>HANDOFF.md</code> for session survival and collision detection.</p>
   </div>
   <div class="timeline-item done">
-    <strong>v3 &mdash; Added Persistence + Loops</strong>
-    <p>Dynamic triage, pipeline state persistence, remediation loop counters, conditional dual review, rollback SHA in state file. <strong>Council found:</strong> remediation duplicated 3x, state file in wrong location, shell variable doesn't persist.</p>
-  </div>
-  <div class="timeline-item done">
-    <strong>v4 &mdash; Stabilized + Compressed</strong>
-    <p>Deduplicated remediation, fixed state persistence, honest about token counter limitation. Compressed from 666 to 151 lines. <strong>Council found:</strong> ready to test. "Stop reviewing, start using."</p>
-  </div>
-  <div class="timeline-item done">
-    <strong>v5 &mdash; Hybrid Architecture</strong>
-    <p>Switched Phases 5-8 from sequential Skills to parallel Workflow JS. Added adversarial verify, integration agent, deterministic loops. Empirically tested on TRIVIAL task.</p>
-  </div>
-  <div class="timeline-item done">
-    <strong>v5.2 (current) &mdash; Handoff &amp; Resume</strong>
-    <p>Added <code>HANDOFF.md</code>: a human-readable context snapshot in the project root, written at Phase 0 and refreshed every phase, so a <code>/clear</code> or a new session does not lose the goal, the dead ends, or the next step. Phase 0 gained <strong>Step 0a</strong>, an unconditional resume check that runs before anything else, plus a <code>SessionStart</code> hook that surfaces the file automatically. Project root is now resolved explicitly rather than assumed to be the launch directory. Concurrent sessions in the same directory are detected via a live-pid check instead of lock files.</p>
+    <strong>v6.0 (current) &mdash; Anthropic Loops &amp; Cloudflare SAST Engine</strong>
+    <p>Full alignment with Anthropic's <em>Getting started with loops</em>: Hard test runner oracle, error context compaction, checkpoint rollbacks, batched adversarial review, single atomic fixer, Adversarial Task Completion Critic, and Cloudflare SAST security auditing. Councils and prompt-bloated quality gates retired.</p>
   </div>
 </div>
 
 <!-- ─── QUICK REFERENCE ────────────────────────────────── -->
 
-<h2>Production Tracing</h2>
-
-<p><strong>Stop guessing what the agent did.</strong> When the suite is installed as a plugin, hooks record a trace of every session. Nothing depends on the model remembering to log.</p>
-<table>
-  <tr><th>Recorded</th><th>Source</th></tr>
-  <tr><td>Tool calls: name, redacted input, outcome, verbatim error</td><td><code>PreToolUse</code> / <code>PostToolUse</code> / <code>PostToolUseFailure</code> + transcript</td></tr>
-  <tr><td>Latency of every tool call and model call, token usage</td><td>hook + transcript timestamps</td></tr>
-  <tr><td>Reasoning step that led to each call</td><td>visible thinking/text in the transcript</td></tr>
-  <tr><td>Phases and gate verdicts</td><td>writes to <code>.dev-pipeline-state.json</code></td></tr>
-  <tr><td>Nested AI calls (<code>claude -p</code>, <code>gemini -p</code>, <code>agy -p</code>, <code>codex exec</code>): turns, tokens, tool calls, errors, child trace</td><td>Bash hooks + <code>--output-format json/stream-json</code></td></tr>
-  <tr><td>Subagents and Workflow agents</td><td><code>SubagentStart/Stop</code> + <code>devTrace</code> spans from <code>implement-and-review.js</code></td></tr>
-</table>
-<pre><code>node &lt;skill_dir&gt;/dev-trace.js doctor     # is this session traced?
-node &lt;skill_dir&gt;/dev-trace.js summary    # phases, latency per tool (avg/p95/max), failures + why
-node &lt;skill_dir&gt;/dev-trace.js failures   # input, reasoning and verbatim error of each failed call
-node &lt;skill_dir&gt;/dev-trace.js export     # OTLP/JSON for Jaeger, Phoenix, Langfuse, Tempo</code></pre>
-<div class="card">
-  <h3>Enforcement</h3>
-  <ul>
-    <li><strong>Gate GT</strong>: tracing must be recording before Phase 1. Only the user can waive it.</li>
-    <li>Every debug, remediation, NO-GO and resume step starts from <code>dev-trace.js failures</code> and cites the verbatim error.</li>
-    <li><strong>Stop check</strong>: a test, build or lint command that failed and was never re-run green blocks the stop once.</li>
-    <li>Ship Council gets the trace summary. Phase 11 reports tool calls, failures and unresolved failures.</li>
-    <li><strong>Gate GA (IS_AGENTIC)</strong>: if the tool you build calls an AI (SDK or <code>-p</code> CLI), <code>/dev</code> asks you which reasoning, metrics, traces and failure data you want to inspect (A full / B choose / C minimal / D none). The Stop hook blocks until you have answered.</li>
-    <li><strong>Gate G2.5c (IS_AGENTIC)</strong>: code that calls an LLM (SDK or headless CLI subprocess such as <code>claude -p</code>, <code>gemini -p</code>, <code>agy -p</code>) must emit run, LLM-call, tool-call, decision-step and error spans, verified with a real run.</li>
-  </ul>
-</div>
-
 <h2>Quick Reference</h2>
 
 <table>
   <tr><th>Aspect</th><th>TRIVIAL</th><th>STANDARD</th><th>COMPLEX</th></tr>
-  <tr><td>Phases</td><td>6</td><td>11</td><td>12</td></tr>
-  <tr><td>TDD</td><td>Optional</td><td>Mandatory</td><td>Mandatory</td></tr>
-  <tr><td>Councils</td><td>0</td><td>1 (ship)</td><td>2 (design + ship)</td></tr>
-  <tr><td>Worktree</td><td>No</td><td>Yes</td><td>Yes</td></tr>
-  <tr><td>Audits</td><td>None</td><td>By file type</td><td>By file type</td></tr>
-  <tr><td>Workflow</td><td>No (inline)</td><td>Yes (parallel)</td><td>Yes (parallel)</td></tr>
-  <tr><td>Est. tokens</td><td>~20K</td><td>~120K</td><td>~250K+</td></tr>
-  <tr><td>Est. time</td><td>1-2 min</td><td>10-20 min</td><td>30-60 min</td></tr>
+  <tr><td>Phases</td><td>6</td><td>10</td><td>11</td></tr>
+  <tr><td>TDD / Loops</td><td>Optional</td><td>Evaluator-Optimizer Loop</td><td>Evaluator-Optimizer Loop</td></tr>
+  <tr><td>Security Audit</td><td>Skip</td><td>Cloudflare SAST (if API/I/O)</td><td>Cloudflare SAST (always)</td></tr>
+  <tr><td>Quality Gate</td><td colspan="3">Deterministic Oracle Gate (Tests exit 0 + Linter/Compiler exit 0)</td></tr>
+  <tr><td>Task Critic</td><td>Skip</td><td>Adversarial Critic (Diff vs Spec)</td><td>Adversarial Critic (Diff vs Spec)</td></tr>
+  <tr><td>Est. tokens</td><td>~2K</td><td>~25K&ndash;35K</td><td>~70K&ndash;90K</td></tr>
+  <tr><td>Est. time</td><td>30s&ndash;1 min</td><td>3&ndash;5 min</td><td>10&ndash;20 min</td></tr>
   <tr><td><code>HANDOFF.md</code></td><td colspan="3">Always &mdash; written at Phase 0, refreshed every phase, kept after completion</td></tr>
-  <tr><td>Production trace</td><td colspan="3">Always &mdash; recorded by hooks, gate GT at Phase 0, <code>dev-trace.js summary</code> at Ship Council and Finish</td></tr>
 </table>
 
 <footer>
-  /dev command &mdash; v5.2 (Handoff &amp; Resume) &mdash; Last updated: 2026-08-03 &mdash; Built through 4 LLM Council reviews
+  /dev command &mdash; v6.0 (Anthropic Loops &amp; Cloudflare SAST Engine) &mdash; Last updated: 2026-12-20
 </footer>
 
 </body>

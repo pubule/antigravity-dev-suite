@@ -59,7 +59,8 @@ echo ""
 
 # 4. Install dev plugin
 echo "[4/4] Installing dev plugin..."
-if claude plugin install "${SCRIPT_DIR}" --scope user; then
+claude plugin marketplace add "${SCRIPT_DIR}" 2>/dev/null || true
+if claude plugin install dev@dev-pipeline --scope user; then
     echo "  ✓ dev plugin installed from ${SCRIPT_DIR}"
 else
     echo "  ! Falling back to copying skill into ~/.claude/skills/dev..."

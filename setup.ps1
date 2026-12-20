@@ -68,9 +68,12 @@ Write-Host ""
 Write-Host "[4/4] Installing dev plugin..." -ForegroundColor Yellow
 $installSuccess = $false
 try {
-    & claude plugin install $scriptDir --scope user
-    $installSuccess = $true
-    Write-Host "  ✓ dev plugin installed from $scriptDir" -ForegroundColor Green
+    & claude plugin marketplace add $scriptDir 2>$null
+    & claude plugin install dev@dev-pipeline --scope user
+    if ($LASTEXITCODE -eq 0) {
+        $installSuccess = $true
+        Write-Host "  ✓ dev plugin installed from $scriptDir" -ForegroundColor Green
+    }
 } catch {
     Write-Host "  ! Plugin install failed, falling back to direct copy..." -ForegroundColor Yellow
 }

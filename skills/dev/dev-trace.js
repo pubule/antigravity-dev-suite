@@ -552,7 +552,7 @@ function gateSnapshot(state) {
   const g = {};
   const gates = (state && state.gates) || {};
   for (const k of Object.keys(gates)) g[k] = gates[k];
-  for (const k of ['impeccableGate', 'observabilityGate', 'uiQualityGate', 'agentTraceGate']) {
+  for (const k of ['deterministicGate', 'observabilityGate', 'uiQualityGate', 'agentTraceGate', 'configProfileGate']) {
     if (state && state[k] && typeof state[k] === 'object' && 'passed' in state[k]) g[k] = state[k].passed;
   }
   return g;

@@ -14,14 +14,14 @@ Includes interactive visual documentation: see [`README.html`](./README.html).
   - **STANDARD:** New features, non-trivial bugs (brainstorming, implementation plans, parallel workflows, ship council).
   - **COMPLEX:** Architectural changes, new modules, security-sensitive work (Design Council, rigorous planning, dual adversarial reviews).
 - **Enforced Quality Gates:**
-  - **Gate G1:** Design Council GO mandatory for COMPLEX tasks.
-  - **Gate G2:** Implementation plan saved to disk for STANDARD+.
-  - **Gate G2.5:** Impeccable Quality Gate for coding standards, error handling, and test conventions.
-  - **Gate G2.5b:** Resilience & Observability Strategy verification for greenfield code.
-  - **Gate G2.6:** UI Quality Gate for frontend code (anti-pattern and accessibility scans).
-  - **Gate G3:** Ship Council GO mandatory prior to documentation and release.
+  - **Gate G1:** Design Review GO mandatory for COMPLEX tasks.
+  - **Gate G2:** Implementation plan saved to disk with confirmed Acceptance Criteria for STANDARD+.
+  - **Gate G8.5:** Deterministic Oracle Gate (test suite exit 0 + compiler/linter exit 0).
+  - **Gate G8.5b:** Resilience & Observability Strategy verification for greenfield code.
+  - **Gate G8.5c:** Agent Tracing checklist for code that calls an LLM or runs a tool-calling loop (IS_AGENTIC).
+  - **Gate G8.5d:** Profile-Oriented Configuration checklist for configurable apps/tools (HAS_CONFIG).
+  - **Gate G8.6:** UI Quality Gate for frontend code (detect CLI scan).
   - **Gate GT:** Production tracing must be recording before Phase 1 (only the user can waive it).
-  - **Gate G2.5c:** Agent Tracing checklist for code that calls an LLM or runs a tool-calling loop (IS_AGENTIC).
 - **Production Tracing (`dev-trace`):** every session records tool calls, reasoning steps, latency and failures through hooks, so a bad run is diagnosed from evidence instead of guessed. See [Production Tracing](#-production-tracing).
 - **Parallel Workflow Engine:** Runs TDD tasks across isolated git worktrees in parallel, merges changes deterministically, runs self-healing auto-debug loops, and executes adversarial review refutation.
 - **Session Recovery & Handoff:** State persistence in `.dev-pipeline-state.json` paired with a human-readable `HANDOFF.md` to safely resume interrupted tasks across `/clear`, compaction, or terminal restarts.
@@ -125,8 +125,8 @@ node $D/dev-trace.js export > trace.json   # OTLP/JSON for Jaeger, Phoenix, Lang
 - **Stop check:** while a pipeline is active, if a test, build, lint or type-check command failed in the turn and was never re-run green, the Stop hook blocks once and lists it. The agent then has to fix it or say plainly that it still fails.
 - **Ship Council** receives the trace summary. **Phase 11** reports `N tool calls, F failures (U unresolved)`.
 - **Nested AI calls:** while a pipeline is active, a headless `agy`/`claude`/`gemini`/`codex`/`cursor-agent` call without structured output is denied, because its internals would be invisible (e.g. `agy -p "…" --output-format stream-json --print-timeout 15m`). The trace flags `agy` runs with no timeout, since its default is unlimited. CLIs without a JSON mode are still traced for latency and outcome, and flagged as "internals not traced".
-- **You choose what to see (gate GA):** when the tool you are building calls an AI (SDK or `claude -p` / `gemini -p` / `agy -p` / `codex exec`), `/dev` must ask you how much you want to inspect: **A** full (reasoning per step, metrics, traces, failures, report + OTLP), **B** pick items, **C** minimal, **D** none. The Stop hook scans the diff for SDK imports and headless AI CLI calls and blocks until your answer is recorded. Your choice becomes requirements in the design, the plan and gate G2.5c. To make A your standing default (still confirmed with one line each time), put `{"agentObservabilityDefault": "A"}` in `~/.claude/dev-pipeline.json`.
-- **Code you build (IS_AGENTIC):** if the change calls an LLM through an SDK or spawns a headless AI CLI (`claude -p`, `gemini -p`, `agy -p`, ...), or runs an agent loop, the design must include an Agent Tracing section (run id, LLM, tool and decision-step spans, error spans, redaction). Gate G2.5c verifies it with a real run.
+- **You choose what to see (gate GA):** when the tool you are building calls an AI (SDK or `claude -p` / `gemini -p` / `agy -p` / `codex exec`), `/dev` must ask you how much you want to inspect: **A** full (reasoning per step, metrics, traces, failures, report + OTLP), **B** pick items, **C** minimal, **D** none. The Stop hook scans the diff for SDK imports and headless AI CLI calls and blocks until your answer is recorded. Your choice becomes requirements in the design, the plan and gate G8.5c. To make A your standing default (still confirmed with one line each time), put `{"agentObservabilityDefault": "A"}` in `~/.claude/dev-pipeline.json`.
+- **Code you build (IS_AGENTIC):** if the change calls an LLM through an SDK or spawns a headless AI CLI (`claude -p`, `gemini -p`, `agy -p`, ...), or runs an agent loop, the design must include an Agent Tracing section (run id, LLM, tool and decision-step spans, error spans, redaction). Gate G8.5c verifies it with a real run.
 
 | Variable | Effect |
 |---|---|
