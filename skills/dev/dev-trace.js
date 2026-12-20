@@ -699,7 +699,7 @@ function analyze(events) {
   return { first, last, cwd, calls, llm, phases, gates, workflow, aiCalls, subagents: [...subagents.values()], prompts };
 }
 
-const VERIFY_RE = /\b(test|tests|spec|pytest|jest|vitest|mocha|ava|tap|go\s+(test|build|vet)|cargo\s+(test|build|check|clippy)|npm\s+(run\s+)?(test|build|lint|typecheck|check)|pnpm\s+(run\s+)?(test|build|lint|typecheck)|yarn\s+(test|build|lint|typecheck)|npx\s+(tsc|jest|vitest|eslint|playwright|impeccable)|tsc|eslint|ruff|mypy|pyright|flake8|gradle|gradlew|mvn|make|dotnet\s+(test|build)|ctest|rspec|phpunit|playwright|tox|nox)\b/i;
+const VERIFY_RE = /\b(test|tests|spec|pytest|jest|vitest|mocha|ava|tap|go\s+(test|build|vet)|cargo\s+(test|build|check|clippy)|npm\s+(run\s+)?(test|build|lint|typecheck|check)|pnpm\s+(run\s+)?(test|build|lint|typecheck)|yarn\s+(test|build|lint|typecheck)|npx\s+(tsc|jest|vitest|eslint|playwright|impeccable)|tsc|eslint|ruff|mypy|pyright|flake8|gradle|gradlew|mvn|make|dotnet\s+(test|build)|ctest|rspec|phpunit|playwright|tox|nox|python3?\s+(-m\s+)?(unittest|pytest)|node\s+.*test)\b/i;
 
 const normCmd = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -730,29 +730,87 @@ function unresolvedVerificationFailures(events) {
   return [...byCmd.values()];
 }
 
+/**
+ * Detect code modifications made during implementation phases (Phase 5+) in this turn
+ * that were never followed by a successful verification or test command.
+ * Enforces deterministic oracle gate G8.5 rather than hallucinated self-certification.
+ */
+function unverifiedEdits(events, cwd) {
+  const sf = findPipelineState(cwd);
+  if (!sf) return null;
+  const state = readJson(sf, null);
+  if (!state) return null;
+  const isImpl = (state.currentPhase >= 5) || ((state.completedPhases || []).some((p) => p >= 5));
+  if (!isImpl) return null;
+
+  let turnStart = 0;
+  for (const e of events) if (e.ev === 'prompt') turnStart = Math.max(turnStart, e.t || 0);
+  const turn = events.filter((e) => (e.t || 0) >= turnStart);
+  const { calls } = analyze(turn);
+  const edits = calls.filter((c) => (c.tool === 'Edit' || c.tool === 'Write') && c.ok !== false);
+  if (!edits.length) return null;
+
+  const codeEdits = edits.filter((c) => {
+    const p = String((c.input && (c.input.file_path || c.input.path)) || '');
+    return !p.endsWith('.dev-pipeline-state.json') && !p.endsWith('HANDOFF.md') && !p.endsWith('HANDOFF.prev.md') && !p.includes('/dev-trace/');
+  });
+  if (!codeEdits.length) return null;
+
+  const lastEditTime = Math.max(...codeEdits.map((c) => c.end || c.start || 0));
+  const verifiedAfter = calls.some(
+    (c) =>
+      (c.tool === 'Workflow' || ((c.tool === 'Bash' || c.tool === 'PowerShell') && c.input && VERIFY_RE.test(normCmd(c.input.command)))) &&
+      c.ok === true &&
+      (c.start || c.end || 0) >= lastEditTime
+  );
+
+  if (verifiedAfter) return null;
+  return codeEdits;
+}
+
 // ─── Stop gate ──────────────────────────────────────────────────────
 
 /**
- * One-time Stop block while a /dev pipeline is active: if a verification command
- * failed this turn and was not re-run green, the agent must either fix it or say
- * plainly that it is still failing. `stop_hook_active` guarantees no loop.
+ * One-time Stop block while a /dev pipeline is active:
+ * 1. If a verification command failed this turn and was not re-run green.
+ * 2. If code was edited in Phase 5+ but no test or verification command was executed.
+ * `stop_hook_active` guarantees no loop.
  */
 function stopGate(input, dir, sid) {
   if (process.env.DEV_TRACE_GATE === '0' || input.stop_hook_active) return null;
   if (!findPipelineState(input.cwd)) return null;
-  const pending = unresolvedVerificationFailures(readEvents(sessionFile(dir, sid)));
-  if (!pending.length) return null;
-  const lines = pending.map((f) => `- [trace #${f.n} ${f.id}] \`${clip(f.input.command, 160)}\` → ${clip((f.error || 'failed').split('\n').slice(0, 3).join(' | '), 240)}`);
-  append(dir, sid, { ev: 'gate', gate: 'trace.unresolved-verification', value: false, count: pending.length });
-  return {
-    decision: 'block',
-    reason: [
-      `dev-trace: ${pending.length} verification command(s) FAILED in this turn and were never re-run successfully:`,
-      ...lines,
-      'Do not guess. Read the failure with `node <dev-skill-dir>/dev-trace.js failures`, then either fix it and re-run the SAME command until it passes,',
-      'or state explicitly in your reply that it is still failing and record it verbatim under "Failures & dead ends" in HANDOFF.md. This check fires once per turn.',
-    ].join('\n'),
-  };
+  const events = readEvents(sessionFile(dir, sid));
+  const pending = unresolvedVerificationFailures(events);
+  if (pending.length) {
+    const lines = pending.map((f) => `- [trace #${f.n} ${f.id}] \`${clip(f.input.command, 160)}\` → ${clip((f.error || 'failed').split('\n').slice(0, 3).join(' | '), 240)}`);
+    append(dir, sid, { ev: 'gate', gate: 'trace.unresolved-verification', value: false, count: pending.length });
+    return {
+      decision: 'block',
+      reason: [
+        `dev-trace: ${pending.length} verification command(s) FAILED in this turn and were never re-run successfully:`,
+        ...lines,
+        'Do not guess. Read the failure with `node <dev-skill-dir>/dev-trace.js failures`, then either fix it and re-run the SAME command until it passes,',
+        'or state explicitly in your reply that it is still failing and record it verbatim under "Failures & dead ends" in HANDOFF.md. This check fires once per turn.',
+      ].join('\n'),
+    };
+  }
+
+  const unverified = unverifiedEdits(events, input.cwd);
+  if (unverified && unverified.length) {
+    append(dir, sid, { ev: 'gate', gate: 'trace.unverified-edits', value: false, count: unverified.length });
+    const fileList = unverified.slice(0, 5).map((e) => `- \`${clip(e.input && (e.input.file_path || e.input.path || 'file'), 100)}\``).join('\n');
+    return {
+      decision: 'block',
+      reason: [
+        `dev-trace: ${unverified.length} code file(s) modified in Phase 5+ without running tests/verification:`,
+        fileList,
+        'Autocertificazione verbale vietata (Gate G8.5): Devi eseguire i test automatizzati o comandi di verifica (npm test, pytest, cargo test, tsc, etc.) con exit code 0 dopo le modifiche prima di considerare concluso il turno.',
+        'Se non esistono test nel repository, esegui il linter/compiler o dichiara esplicitamente in HANDOFF.md il motivo della deroga.',
+      ].join('\n'),
+    };
+  }
+
+  return null;
 }
 
 // ─── agentic code detection (the code being BUILT calls an AI) ──────

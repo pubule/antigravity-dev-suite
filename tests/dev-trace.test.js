@@ -124,6 +124,26 @@ test('a later green re-run of the same command resolves the failure', () => {
   assert.strictEqual(hook(sb, 'Stop', { stop_hook_active: false }), null);
 });
 
+test('Stop blocks when code files were modified in Phase 5+ without running verification', () => {
+  const sb = sandbox();
+  fs.writeFileSync(path.join(sb.repo, '.dev-pipeline-state.json'), JSON.stringify({ task: 'fix', magnitude: 'standard', currentPhase: 6, completedPhases: [0, 1, 3, 4, 5] }));
+
+  hook(sb, 'UserPromptSubmit', { prompt: 'fix the bug' });
+  hook(sb, 'PreToolUse', { tool_name: 'Edit', tool_use_id: 'e1', tool_input: { file_path: path.join(sb.repo, 'src/main.js'), old_string: 'x', new_string: 'y' } });
+  hook(sb, 'PostToolUse', { tool_name: 'Edit', tool_use_id: 'e1', tool_input: { file_path: path.join(sb.repo, 'src/main.js'), old_string: 'x', new_string: 'y' }, tool_response: {} });
+
+  const block = hook(sb, 'Stop', { stop_hook_active: false });
+  assert.ok(block, 'expected a block for unverified edit');
+  assert.strictEqual(block.decision, 'block');
+  assert.match(block.reason, /without running tests/);
+  assert.match(block.reason, /main\.js/);
+
+  // Once tests run green afterwards, stop passes
+  hook(sb, 'PreToolUse', { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'npm test' } });
+  hook(sb, 'PostToolUse', { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'npm test' }, tool_response: { stdout: '1 passed' } });
+  assert.strictEqual(hook(sb, 'Stop', { stop_hook_active: false }), null, 'stop passes after verification');
+});
+
 test('no block outside an active /dev pipeline, nor for non-verification commands', () => {
   const sb = sandbox();
   hook(sb, 'UserPromptSubmit', { prompt: 'go' });
