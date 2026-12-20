@@ -393,8 +393,8 @@ Be rigorous and cynical:
 1. Every acceptance requirement must have concrete evidence in the diff (cite file:line).
 2. If any requirement from the plan or original user request is missing, incomplete, or mocked, set isTaskFullySatisfied = false and list the blocking gap.
 3. Verify that requirements from the original user request are not omitted or distorted by plan drift.
-4. If the tool or application has configurable elements (prompts passed to models/CLIs, endpoints, ports, operational thresholds), verify they are exposed via a profile-oriented configuration file/section rather than hardcoded in source logic. Flag hardcoded prompts/endpoints as a blocking gap.
-5. If the tool or application handles credentials (API tokens, usernames, passwords, private keys, client secrets), verify they are strictly isolated in a dedicated credentials file, excluded from profile configs, covered by .gitignore, and supported by a dummy template (e.g. .env.example). Flag any hardcoded or non-isolated secrets as a blocking gap.
+4. If the tool or application has configurable elements (${args.hasConfig ? 'args.hasConfig is true' : 'prompts passed to models/CLIs, endpoints, ports, operational thresholds'}), verify they are exposed via a profile-oriented configuration file/section rather than hardcoded in source logic. Flag hardcoded prompts/endpoints as a blocking gap.
+5. If the tool or application handles credentials (${args.hasCredentials ? 'args.hasCredentials is true' : 'API tokens, usernames, passwords, private keys, client secrets'}), verify they are strictly isolated in a dedicated credentials file, excluded from profile configs, covered by .gitignore, and supported by a dummy template (e.g. .env.example). Flag any hardcoded or non-isolated secrets as a blocking gap.
 6. If the requirement involves deleting, deprecating, or renaming a pattern, term, or dependency, verify with concrete grep proof that zero dangling occurrences remain in documentation, scripts, configs, and codebase.
 7. Only set isTaskFullySatisfied = true if you would confidently ship this to production without human intervention.`
 

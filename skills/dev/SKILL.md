@@ -66,12 +66,12 @@ BEFORE entering Phase N:
    - G1: if N >= 3 && COMPLEX → state.gates.designReviewGO must be true
    - GA: if N >= 3 && IS_AGENTIC → state.agentObservability.decision must be set by the user
    - G2: if N >= 4 && STANDARD+ → state.planFile must exist AND state.gates.acceptanceCriteriaApproved must be true
-   - G8.5: if N >= 8.6 → state.deterministicGate.passed must be true
-   - G8.5b: if N >= 8.6 && IS_GREENFIELD → state.observabilityGate.passed must be true
-   - G8.5c: if N >= 8.6 && IS_AGENTIC → state.agentTraceGate.passed must be true
-   - G8.5d: if N >= 8.6 && HAS_CONFIG → state.configProfileGate.passed must be true
-   - G8.5e: if N >= 8.6 && HAS_CREDENTIALS → state.credentialsGate.passed must be true
-   - G8.6: if N >= 10 && HAS_FRONTEND → state.uiQualityGate.passed must be true
+   - G8.5: if N > 8.5 → state.deterministicGate.passed must be true
+   - G8.5b: if N > 8.5 && IS_GREENFIELD → state.observabilityGate.passed must be true
+   - G8.5c: if N > 8.5 && IS_AGENTIC → state.agentTraceGate.passed must be true
+   - G8.5d: if N > 8.5 && HAS_CONFIG → state.configProfileGate.passed must be true
+   - G8.5e: if N > 8.5 && HAS_CREDENTIALS → state.credentialsGate.passed must be true
+   - G8.6: if N > 8.6 && HAS_FRONTEND → state.uiQualityGate.passed must be true
 4. WRITE to state file: { currentPhase: N, enteredAt: <now> }
 5. ANNOUNCE to user: "▶ Phase N: [name] — prerequisites verified ✓"
 ```
@@ -542,6 +542,8 @@ Workflow({
     userPrompt: state.task,
     magnitude: "<trivial|standard|complex>",
     tddRequired: true,
+    hasConfig: state.hasConfig || false,
+    hasCredentials: state.hasCredentials || false,
     auditTriggers: { security: <bool>, a11y: <bool>, perf: <bool> }
   }
 })
