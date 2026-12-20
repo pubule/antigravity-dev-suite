@@ -116,5 +116,41 @@ if (-not (Test-Path $defaultsFile)) {
 }
 Write-Host ""
 
+# Configure automatic /dev enforcement in CLAUDE.md
+$claudeMdFile = Join-Path $claudeHome "CLAUDE.md"
+$marker = "## Mandatory /dev Pipeline for Development Tasks"
+
+$claudeMdContent = @"
+
+# Global Instructions
+
+## Mandatory /dev Pipeline for Development Tasks
+
+When the user asks to implement, fix, build, add, refactor, debug, test, script, or modify code or configuration (any task that creates or changes files or writes code), you MUST immediately invoke `Skill(dev, args: "<full user prompt>")` as your very first action. Do NOT implement or edit files directly before entering the `/dev` pipeline. Tasks creating new files, tools, or scripts, or touching credentials/configuration CANNOT be trivial.
+For pure read-only questions, explanations, architectural questions, or factual lookups (e.g. "where is X defined", "explain Y", "how does Z work"), answer directly without invoking `/dev`.
+
+## Git Authorship
+
+Never include Claude or any AI as author or co-author in git commits, pull requests, or merge requests. No `Co-Authored-By` trailers, no AI attribution in commit messages or PR/MR descriptions. Authorship belongs to the human committer only.
+
+## Handoff File (mandatory, every project)
+
+Every project I work on keeps a `HANDOFF.md` in its project root (the git toplevel, or the nearest directory with a project marker — `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`, `.git`, `CLAUDE.md`). It is the human-readable context snapshot that survives `/clear`, compaction, and new sessions. This applies to all work, not only work driven by the `/dev` pipeline.
+"@
+
+if (Test-Path $claudeMdFile) {
+    $existing = Get-Content -Raw -Path $claudeMdFile
+    if ($existing -notmatch [regex]::Escape($marker)) {
+        Add-Content -Path $claudeMdFile -Value $claudeMdContent -Encoding utf8
+        Write-Host "  ✓ Added mandatory /dev rule to $claudeMdFile" -ForegroundColor Green
+    } else {
+        Write-Host "  ✓ Mandatory /dev rule already present in $claudeMdFile" -ForegroundColor Green
+    }
+} else {
+    Set-Content -Path $claudeMdFile -Value $claudeMdContent -Encoding utf8
+    Write-Host "  ✓ Created $claudeMdFile with mandatory /dev rule" -ForegroundColor Green
+}
+Write-Host ""
+
 Write-Host "=== Installation complete ===" -ForegroundColor Cyan
 Write-Host "You can now run /dev inside any Claude Code session." -ForegroundColor Green

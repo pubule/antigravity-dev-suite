@@ -85,5 +85,33 @@ if [ ! -f "${DEFAULTS}" ]; then
 fi
 echo ""
 
+# Configure automatic /dev enforcement in CLAUDE.md
+CLAUDE_MD="${HOME}/.claude/CLAUDE.md"
+mkdir -p "${HOME}/.claude"
+RULE_MARKER="## Mandatory /dev Pipeline for Development Tasks"
+if [ -f "$CLAUDE_MD" ] && grep -Fq "$RULE_MARKER" "$CLAUDE_MD"; then
+    echo "  ✓ Mandatory /dev rule already present in $CLAUDE_MD"
+else
+    cat << 'EOF' >> "$CLAUDE_MD"
+
+# Global Instructions
+
+## Mandatory /dev Pipeline for Development Tasks
+
+When the user asks to implement, fix, build, add, refactor, debug, test, script, or modify code or configuration (any task that creates or changes files or writes code), you MUST immediately invoke `Skill(dev, args: "<full user prompt>")` as your very first action. Do NOT implement or edit files directly before entering the `/dev` pipeline. Tasks creating new files, tools, or scripts, or touching credentials/configuration CANNOT be trivial.
+For pure read-only questions, explanations, architectural questions, or factual lookups (e.g. "where is X defined", "explain Y", "how does Z work"), answer directly without invoking `/dev`.
+
+## Git Authorship
+
+Never include Claude or any AI as author or co-author in git commits, pull requests, or merge requests. No `Co-Authored-By` trailers, no AI attribution in commit messages or PR/MR descriptions. Authorship belongs to the human committer only.
+
+## Handoff File (mandatory, every project)
+
+Every project I work on keeps a `HANDOFF.md` in its project root (the git toplevel, or the nearest directory with a project marker — `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`, `.git`, `CLAUDE.md`). It is the human-readable context snapshot that survives `/clear`, compaction, and new sessions. This applies to all work, not only work driven by the `/dev` pipeline.
+EOF
+    echo "  ✓ Added mandatory /dev rules to $CLAUDE_MD"
+fi
+echo ""
+
 echo "=== Installation complete ==="
 echo "You can now run /dev inside any Claude Code session."
